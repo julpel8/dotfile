@@ -1,0 +1,74 @@
+{{ if .sway -}}
+#!/usr/bin/env bash
+# 15-logind — bouton d'alimentation et capot, côté systemd-logind.
+#
+# Par défaut, logind éteint la machine dès l'appui sur le bouton
+# d'alimentation, y compris quand cet appui sert seulement à la réveiller de
+# veille. On lui retire donc la touche (`HandlePowerKey=ignore`) : elle
+# remonte alors au compositeur, et la config sway la lie au même menu de
+# session que $mod+Maj+E (`bindsym XF86PowerOff`).
+#
+# Le capot, lui, reste géré par logind — c'est le seul à pouvoir suspendre la
+# machine capot fermé sans course avec le verrouillage. sway ne fait que
+# verrouiller l'écran (bindswitch lid:on), et swayidle re-verrouille sur
+# `before-sleep`.
+#
+# Pas de ligne de hash ici : le contenu du drop-in est écrit dans ce script,
+# donc chezmoi le rejoue déjà dès qu'il change.
+
+set -uo pipefail
+
+DRYRUN="${DRYRUN:-0}"
+DROPIN=/etc/systemd/logind.conf.d/15-power-lid.conf
+
+log() {
+    local level="$1"; shift
+    printf '%s [%-5s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$level" "$*" >&2
+}
+
+run() {
+    if [[ "$DRYRUN" == "1" ]]; then
+        log DRY "$*"
+    else
+        "$@"
+    fi
+}
+
+read -r -d '' WANT <<'EOF'
+# Posé par chezmoi (run_onchange_after_15-logind.sh.tmpl). Ne pas éditer ici.
+[Login]
+# Le bouton d'alimentation n'éteint plus : sway l'attrape (XF86PowerOff) et
+# ouvre le menu de session. L'appui long reste une sortie de secours.
+HandlePowerKey=ignore
+HandlePowerKeyLongPress=poweroff
+# Capot fermé = veille, sur batterie comme sur secteur. Docké (écran externe
+# branché), on ne suspend pas : la machine sert d'unité centrale.
+HandleLidSwitch=suspend
+HandleLidSwitchExternalPower=suspend
+HandleLidSwitchDocked=ignore
+EOF
+
+if [[ "$(cat "$DROPIN" 2>/dev/null)" == "$WANT" ]]; then
+    log OK "à jour : $DROPIN"
+    exit 0
+fi
+
+if [[ "$DRYRUN" != "1" ]] && ! sudo -v; then
+    log ERROR "sudo indisponible — $DROPIN non posé"
+    exit 1
+fi
+
+run sudo install -d -m 0755 /etc/systemd/logind.conf.d
+if [[ "$DRYRUN" == "1" ]]; then
+    log DRY "écrire $DROPIN"
+else
+    printf '%s\n' "$WANT" | sudo tee "$DROPIN" >/dev/null && log OK "posé : $DROPIN"
+fi
+
+# logind garde ses descripteurs de session dans le FD store (voir
+# FileDescriptorStoreMax dans son unité) : le redémarrer ne tue pas la session
+# graphique en cours.
+run sudo systemctl restart systemd-logind && log OK "systemd-logind rechargé"
+
+log INFO "terminé."
+{{ end -}}

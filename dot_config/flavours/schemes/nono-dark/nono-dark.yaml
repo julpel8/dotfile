@@ -1,0 +1,24 @@
+scheme: "nono-dark"
+author: "elmotec"
+
+# Generated with the help of https://colorkit.co
+
+# https://colorkit.co/palette/1b3340-384f5d-546a78-6f8493-8b9fae-a6b9c9-c2d4e4-ddeeff/
+base00: "1b3340"  # default background
+base01: "384f5d"  # Lighter Background (Used for status bars, line number and folding marks)
+base02: "546a78"  # Selection Background
+base03: "6f8493"  # Comments, Invisibles, Line Highlighting
+base04: "8b9fae"  # Dark Foreground (Used for status bars)
+base05: "a6b9c9"  # Default Foreground, Caret, Delimiters, Operators (Ansi White)
+base06: "d2d4e4"  # Light Foreground (Not often used)
+base07: "ddeeff"  # Light Background (Not often used)
+
+# https://colorkit.co/palette/b36b6b-d4a75e-9e9e2b-77bf77-83c0c2-3876d9-5b95c2-4b7a4b/
+base08: "b36b6b"  # Variables, XML Tags, Markup Link Text, Markup Lists, Diff Deleted (Ansi Red)
+base09: "d4a75e"  # Integers, Boolean, Constants, XML Attributes, Markup Link Url (Ansi BrightRed)
+base0A: "9e9e2b"  # Classes, Markup Bold, Search Text Background (Ansi Yellow)
+base0B: "77bf77"  # Strings, Inherited Class, Markup Code, Diff Inserted, links background (Ansi Green)
+base0C: "83c0c2"  # Support, Regular Expressions, Escape Characters, Markup Quotes (Ansi Cyan)
+base0D: "3876d9"  # Functions, Methods, Attribute IDs, Headings, links foreground (Ansi Blue)
+base0E: "5b95c2"  # Keywords, Storage, Selector, Markup Italic, Diff Changed (Ansi Magenta)
+base0F: "4b7a4b"  # Deprecated, Opening/Closing Embedded Language Tags, e.g. <?php ?> (Ansi White)

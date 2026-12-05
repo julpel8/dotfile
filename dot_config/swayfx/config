@@ -1,0 +1,47 @@
+# swayfx : effets visuels par-dessus la config sway habituelle.
+# Lu par la session « SwayFX (Nvidia) », qui lance swayfx avec
+# `-c ~/.config/swayfx/config`. Le sway d'Ubuntu ne lit que
+# ~/.config/sway/config, qui doit rester sans commande swayfx : sway les
+# refuse.
+#
+# Binaire dans ~/.local/opt/swayfx, compilé par `swayfx-build`
+# (~/.local/bin, explications en tête du script).
+include ~/.config/sway/config
+
+# Sans smart_gaps : la fenêtre seule (ou le bloc d'onglets) garde un écart
+# autour d'elle, donc ses coins ronds et son ombre se voient.
+smart_gaps off
+
+# Coins arrondis.
+corner_radius 10
+smart_corner_radius disable
+
+# Ombres portées : coupées.
+shadows disable
+shadow_blur_radius 20
+shadow_offset 0 4
+shadow_color #00000080
+shadow_inactive_color #00000040
+
+# Flou derrière les fenêtres transparentes (alacritty est à 0.95).
+blur enable
+blur_xray disable
+blur_passes 2
+blur_radius 5
+
+# Fenêtres inactives un peu transparentes (script qui suit le focus ; valeur
+# en argument, 1 = opaque).
+exec ~/.config/swayfx/inactive-opacity.sh 0.85
+
+# Fenêtres inactives un peu assombries.
+default_dim_inactive 0.1
+dim_inactive_colors.unfocused #000000FF
+dim_inactive_colors.urgent #900000FF
+
+# waybar : flou sous les îlots. blur_ignore_transparent : rien entre eux, où la
+# barre est transparente. Pas d'ombre : swayfx la dessinerait autour de toute
+# la largeur de la barre, îlots ou pas.
+layer_effects "waybar" {
+    blur enable;
+    blur_ignore_transparent enable;
+}

@@ -1,0 +1,90 @@
+# Dunst — notifications, identiques sous i3 (X11) et sway (Wayland).
+# Dunst est l'un des rares outils à parler les deux protocoles.
+# Tester : notify-send "Titre" "Message"
+#
+# Fichier RÉGÉNÉRÉ par `flavors apply <scheme>` (template julpel/dunstrc) :
+# palette du scheme JOUR. La variante nuit est construite à la volée par
+# waybar/scripts/apply-theme.sh (sed depuis les fichiers de scheme).
+
+[global]
+    monitor  = 0
+    follow   = mouse
+
+    width       = 400
+    height      = (0, 300)
+    origin      = top-right
+    offset      = (16, 50)
+    scale       = 0
+    notification_limit = 6
+
+    progress_bar             = true
+    progress_bar_height      = 10
+    progress_bar_frame_width = 1
+    progress_bar_min_width   = 150
+    progress_bar_max_width   = 400
+
+    indicate_hidden = yes
+    transparency    = 5
+    separator_height = 2
+    padding          = 12
+    horizontal_padding = 14
+    text_icon_padding  = 12
+    frame_width        = 2
+    frame_color        = "#6a9fb5"
+    gap_size           = 6
+    separator_color    = frame
+    corner_radius      = 8
+
+    sort           = yes
+    font           = JetBrainsMono Nerd Font 12
+    line_height    = 0
+    markup         = full
+    format         = "<b>%s</b>\n%b"
+    alignment      = left
+    vertical_alignment = center
+    show_age_threshold = 60
+    ellipsize      = middle
+    ignore_newline = no
+    stack_duplicates = true
+    hide_duplicate_count = false
+    show_indicators  = yes
+
+    enable_recursive_icon_lookup = true
+    # Adwaita seule : papirus-icon-theme a été retiré des paquets (187 Mo que
+    # rien ne réclamait par nom), et le laisser en tête faisait chercher dunst
+    # dans un thème absent avant chaque repli.
+    icon_theme = Adwaita
+    icon_position = left
+    min_icon_size = 24
+    max_icon_size = 48
+
+    sticky_history = yes
+    history_length = 25
+
+    browser        = xdg-open
+    always_run_script = true
+    title          = Dunst
+    class          = Dunst
+    ignore_dbusclose = false
+
+    mouse_left_click   = close_current
+    mouse_middle_click = do_action, close_current
+    mouse_right_click  = close_all
+
+[urgency_low]
+    background = "#151515"
+    foreground = "#b0b0b0"
+    frame_color = "#b0b0b0"
+    timeout    = 5
+
+[urgency_normal]
+    background = "#151515"
+    foreground = "#d0d0d0"
+    frame_color = "#6a9fb5"
+    timeout    = 8
+
+[urgency_critical]
+    background = "#151515"
+    foreground = "#ac4142"
+    frame_color = "#ac4142"
+    timeout    = 0

@@ -1,0 +1,69 @@
+# swaylock — écran de verrouillage, lancé par swayidle (veille, avant
+# suspension, et $mod+Maj+X).
+# Fichier RÉGÉNÉRÉ par `flavors apply <scheme>` (template julpel/swaylock-config) :
+# palette du scheme JOUR. La variante nuit est construite à la volée par
+# swaylock/lock.sh (sed depuis les fichiers de scheme).
+# Format : une option par ligne, SANS les `--`.
+#
+# Sans ce fichier, swaylock affiche son apparence d'origine : fond gris uni et
+# anneau coloré sans aucun texte, ce qui ne dit pas qu'un mot de passe est
+# attendu ni pourquoi la saisie échoue.
+
+# --- Diagnostic de saisie ----------------------------------------------------
+# Les deux options qui évitent de rester bloqué dehors :
+#   verrouillage majuscules actif -> cause classique d'échec silencieux
+indicator-caps-lock
+#   affiche le nombre de tentatives ratées plutôt que de rejouer la même
+#   animation sans explication
+show-failed-attempts
+
+# Empêche qu'une frappe accidentelle sur Entrée compte comme une tentative.
+ignore-empty-password
+
+# --- Comportement ------------------------------------------------------------
+# PAS de `daemonize` ici : swayidle lance déjà `swaylock -f`, et le doubler
+# ferait forker deux fois.
+# `indicator-idle-visible` n'est PAS repris ici : c'est un drapeau sans valeur,
+# donc l'écrire `=false` l'activerait au lieu de l'éteindre. Son absence donne
+# déjà le comportement voulu — indicateur visible seulement à la frappe.
+indicator-radius=110
+indicator-thickness=12
+
+# --- Apparence : palette du scheme jour (flavours), accordee au reste de la
+# session --------------------------------------------------------------------
+font=JetBrainsMono Nerd Font
+font-size=24
+
+# Fond
+color={{base00-hex}}
+
+# Anneau au repos et pendant la saisie
+ring-color={{base03-hex}}
+inside-color={{base00-hex}}
+text-color={{base05-hex}}
+
+# Frappe d'une touche : segment surligne en vert
+key-hl-color={{base0D-hex}}
+bs-hl-color={{base09-hex}}
+
+# Vérification en cours
+ring-ver-color={{base0C-hex}}
+inside-ver-color={{base00-hex}}
+text-ver-color={{base0C-hex}}
+
+# Échec : rouge franc, pour lever l'ambiguïté
+ring-wrong-color={{base08-hex}}
+inside-wrong-color={{base00-hex}}
+text-wrong-color={{base08-hex}}
+
+# Déverrouillage accepté
+ring-clear-color={{base0D-hex}}
+inside-clear-color={{base00-hex}}
+text-clear-color={{base0D-hex}}
+
+# Pas de séparateur entre les segments
+separator-color=00000000
+line-color=00000000
+line-ver-color=00000000
+line-wrong-color=00000000
+line-clear-color=00000000

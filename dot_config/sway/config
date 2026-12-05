@@ -1,0 +1,432 @@
+# =============================================================================
+#  sway — bureau tuilant Wayland
+#  Fichier RÉGÉNÉRÉ par `flavors apply <scheme>` à partir de la template
+#  chezmoi dot_config/flavours/templates/julpel/templates/sway-config.mustache
+#  (voir dot_config/flavours/config.toml). Modifier la template, pas ce
+#  fichier : la prochaine application écrase ce fichier.
+#  Doc : man 5 sway
+# =============================================================================
+
+### Variables ----------------------------------------------------------------
+set $mod   Mod4
+set $left  h
+set $down  j
+set $up    k
+set $right l
+
+set $term    alacritty
+set $menu    rofi -show drun
+set $run     rofi -show run
+set $windows rofi -show window
+set $lock    /home/julien/.config/swaylock/lock.sh
+# Historique du presse-papier : cliphist garde les entrées, rofi les présente.
+# Une entrée "Vider l'historique" en tête de liste appelle `cliphist wipe` —
+# logique dans un script séparé (clipboard.sh), les guillemets imbriqués d'un
+# sh -c à plusieurs niveaux devenaient illisibles pour ce seul ajout.
+set $clip    /home/julien/.config/sway/scripts/clipboard.sh
+set $osd     /home/julien/.config/sway/scripts/osd.sh
+
+# Menu d'alimentation, partagé entre $mod+Maj+E et le bouton d'alimentation.
+set $powermenu swaynag -t warning \
+    -m 'Session' \
+    -B 'Déconnexion' 'swaymsg exit' \
+    -B 'Redémarrer'  'systemctl reboot' \
+    -B 'Éteindre'    'systemctl poweroff' \
+    -B 'Veille'      'systemctl suspend'
+
+# Palette du scheme appliqué par flavours — Classic Dark par Jason Heeris (http://heeris.id.au).
+# Le module thème de waybar recolorise à chaud depuis le scheme choisi (voir
+# waybar/scripts/theme.sh) ; `flavors apply <autre-scheme>` régénère ce
+# fichier avec une nouvelle palette.
+set $base     #151515
+set $mantle   #202020
+set $surface0 #303030
+set $surface1 #505050
+set $overlay0 #b0b0b0
+set $text     #d0d0d0
+set $accent   #6a9fb5
+set $accent2  #75b5aa
+set $red      #ac4142
+
+### Écran --------------------------------------------------------------------
+# La sortie et l'échelle viennent des données chezmoi (local.conf, inclus ci-
+# dessous), pour que le même dépôt serve un portable HiDPI et un rpi5 sur
+# HDMI. Modifier via `chezmoi init` ou ~/.config/chezmoi/chezmoi.toml.
+# Le fond s'applique a TOUTES les sorties : sans ca, un ecran externe branche
+# n'est couvert par aucun bloc `output` et sway lui laisse un fond noir.
+# Image : ~/.config/theme/wallpaper, lien vers le fichier choisi. Lien absent
+# ou cassé (rpi5 sans les fonds Ubuntu) : sway pose la couleur $base à la
+# place. apply-theme.sh refait la même chose à chaque changement de thème.
+output * bg ~/.config/theme/wallpaper fill $base
+
+# Bloc de la machine (sortie, echelle, ancrage du bureau 1) : données chezmoi.
+include ~/.config/sway/local.conf
+
+### Entrées ------------------------------------------------------------------
+# Deux dispositions chargees ensemble, AZERTY d abord. Basculer vers la
+# seconde (`swaymsg input type:keyboard xkb_switch_layout next`) ne fait que
+# deplacer l index actif, ca ne reconfigure rien — plus de bouton Waybar pour
+# ca, la bascule reste possible a la main. La virgule finale de `xkb_variant`
+# est significative — elle dit « oss pour fr, variante par defaut pour us » ;
+# sans elle, oss serait applique aux deux et us ne se chargerait pas.
+input type:keyboard {
+    xkb_layout  fr,us
+    xkb_variant oss,
+    repeat_delay 250
+    repeat_rate  40
+}
+
+# Bloc posé uniquement sur une machine à batterie (détection à la génération).
+input type:touchpad {
+    tap               enabled
+    # drag_lock : apres un glisser au tapotement, libinput garde le bouton
+    # appuye jusqu au tapotement suivant. Selection de texte qui ne finit pas.
+    drag_lock         disabled
+    natural_scroll    enabled
+    # dwt = disable-while-typing : libinput fige le touchpad pendant la frappe
+    # et un court instant apres. Cense eviter les clics de paume, il rend en
+    # pratique le pointeur inutilisable des qu'on alterne clavier et souris —
+    # le delai n'est PAS reglable depuis sway, d'ou le choix binaire.
+    dwt               disabled
+    scroll_method     two_finger
+    middle_emulation  enabled
+}
+
+### Apparence ----------------------------------------------------------------
+font pango:JetBrainsMono Nerd Font 12
+
+default_border          none
+default_floating_border none
+titlebar_padding        6 3
+hide_edge_borders       smart
+
+# Nouvelles fenêtres en ONGLETS, c'est-à-dire l'agencement que $mod+w appliquait
+# à la main. Une seule fenêtre visible à la fois, plein cadre, et la barre
+# d'onglets en dit le titre — ce qui reprend le renseignement que le titre de
+# fenêtre donnait dans Waybar avant d'en être retiré.
+#
+# Ne change rien aux bureaux DÉJÀ ouverts : sway n'agence ainsi que les
+# conteneurs créés après. $mod+e (toggle split) reste la sortie quand on veut
+# deux fenêtres côte à côte, et $mod+b / $mod+v ouvrent une division dans
+# l'onglet courant.
+workspace_layout tabbed
+
+gaps inner 8
+gaps outer 2
+smart_gaps on
+smart_borders on
+
+# class                 bordure   fond      texte     indicateur bordure-enfant
+client.focused          $accent   $accent   $base     $accent2   $accent
+client.focused_inactive $surface0 $surface0 $text     $surface0  $surface0
+client.unfocused        $surface0 $base     $overlay0 $surface0  $surface0
+client.urgent           $red      $red      $base     $red       $red
+
+### Démarrage automatique ----------------------------------------------------
+# Portails (thème clair/sombre, partage d'écran) : le gestionnaire systemd de
+# l'utilisateur survit à la déconnexion, et les portails de la session
+# précédente restent accrochés à son écran fermé. waybar attendait alors 25 s
+# leur réponse avant de s'afficher. On importe l'environnement de la nouvelle
+# session, puis on relance ceux qui tournent encore (try-restart : rien s'ils
+# sont arrêtés). Placé avant waybar pour passer devant lui.
+exec --no-startup-id sh -c "systemctl --user import-environment DISPLAY WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP; systemctl --user try-restart xdg-desktop-portal.service xdg-desktop-portal-wlr.service xdg-desktop-portal-gtk.service"
+
+# pkill d'abord : sans ça, chaque $mod+Maj+C empile une Waybar de plus.
+exec_always --no-startup-id "pkill -x waybar; /home/julien/.config/waybar/scripts/start.sh"
+exec --no-startup-id dunst
+
+# kanshi : profils d'affichage, appliqués au branchement d'un écran (cf.
+# ~/.config/kanshi/config). Le paquet était installé depuis le début mais rien
+# ne le lançait, donc chaque écran externe repassait par wdisplays à la main.
+exec --no-startup-id kanshi
+
+# SwayOSD : le retour visuel des touches volume, luminosité et Verr.Maj. Sans
+# son démon, `swayosd-client` échoue et osd.sh retombe sur wpctl — les touches
+# marchent alors, mais en silence, comme avant.
+exec --no-startup-id swayosd-server
+
+# udiskie : montage automatique des supports amovibles. Sans environnement de
+# bureau, brancher une clé USB ne produisait rien. `--no-tray` : la zone de
+# notification est déjà chargée, et les notifications dunst suffisent à dire ce
+# qui a été monté et où.
+exec --no-startup-id udiskie --no-tray --notify
+
+# cliphist : deux surveillants, un par type de sélection — wl-paste ne suit
+# qu'UN type à la fois, et sans le second les images copiées n'entreraient
+# jamais dans l'historique. Le stockage est un fichier, donc l'historique
+# survit à la fermeture de l'application source, ce que la sélection Wayland
+# seule ne fait pas.
+exec --no-startup-id wl-paste --type text --watch cliphist store
+exec --no-startup-id wl-paste --type image --watch cliphist store
+# nm-applet n'est PAS lancé : son icône de zone de notification faisait doublon
+# avec le module réseau de Waybar. Le choix du réseau passe désormais par nmtui,
+# ouvert d'un clic sur ce module. Le paquet reste installé, il fournit
+# nm-connection-editor (clic droit sur le même module).
+
+# blueman-applet tourne, mais SANS son icone de zone de notification : celle-ci
+# faisait doublon avec le module bluetooth de Waybar, et surtout elle changeait
+# de place au gre des autres applications du tray. L'applet reste indispensable
+# — c'est lui qui porte l'agent d'appairage et les notifications de connexion —
+# seul son icone est retiree, par les deux plugins qui la dessinent
+# (StatusNotifierItem sous Wayland, StatusIcon en X11).
+#
+# Le reglage est pose dans le meme `sh -c` que le lancement, et non sur une
+# ligne `exec` separee : deux `exec` sway partent en parallele, l'applet lirait
+# alors la cle avant qu'elle ne soit ecrite. C'est une cle dconf, donc
+# persistante ; la reposer a chaque session ne sert qu'a rendre la machine
+# reproductible.
+exec --no-startup-id sh -c "gsettings set org.blueman.general plugin-list \"['!StatusNotifierItem', '!StatusIcon']\"; exec blueman-applet"
+# Chemin de l'agent PolicyKit : /usr/libexec sur Fedora, /usr/bin sur Debian.
+exec --no-startup-id /usr/bin/lxqt-policykit-agent
+
+# Veille : verrouille à 5 min, éteint l'écran à 10 min, verrouille avant suspension.
+exec --no-startup-id swayidle -w \
+    timeout 300  '$lock' \
+    timeout 600  'swaymsg "output * power off"' \
+    resume       'swaymsg "output * power on"' \
+    before-sleep '$lock'
+
+# Tuilage maître-pile (mode accordéon) : DÉSACTIVÉ le 2026-08-22, trop de bugs.
+# Le daemon (sway/scripts/accordion.py) et son wrapper (waybar/scripts/
+# accordion.sh) restent en place, mais plus rien ne les démarre et le bouton a
+# été retiré de Waybar. Pour rallumer : décommenter la ligne ci-dessous et
+# remettre "custom/accordion" dans modules-right de waybar/config.jsonc.tmpl.
+# exec_always --no-startup-id "/home/julien/.config/waybar/scripts/accordion.sh sync"
+
+# =============================================================================
+#  RACCOURCIS
+# =============================================================================
+
+### Applications -------------------------------------------------------------
+bindsym $mod+t            exec $term
+bindsym $mod+space        exec $menu
+bindsym $mod+Shift+d      exec $run
+bindsym $mod+Tab          exec $windows
+# TaskNotes : $mod+Shift+t nouvelle tâche (rofi), $mod+c calendrier
+# (calendrier TaskNotes + liste des tâches côte à côte dans Obsidian).
+bindsym $mod+Shift+t      exec ~/.config/sway/scripts/task.sh
+bindsym $mod+c            exec ~/.config/sway/scripts/calendar.sh
+
+### Écrans (cf. waybar/scripts/display.sh) -----------------------------------
+# $mod+o : mode suivant (les deux -> externe seul -> interne seul).
+bindsym $mod+o            exec ~/.config/waybar/scripts/display.sh cycle
+bindsym $mod+Shift+q      kill
+bindsym $mod+Shift+v      exec $clip
+bindsym $mod+Shift+x      exec $lock
+bindsym $mod+n            exec /home/julien/.config/waybar/scripts/nightmode.sh toggle
+bindsym $mod+Shift+n      exec /home/julien/.config/waybar/scripts/nightmode.sh cycle
+# Maj+Alt+N : allume le mode nuit, puis plus chaud à chaque appui, puis éteint.
+bindsym Mod1+Shift+n      exec /home/julien/.config/waybar/scripts/nightmode.sh cycle
+# Ctrl+Win+N : thème clair <-> thème sombre (indépendant du mode nuit).
+bindsym $mod+Control+n    exec /home/julien/.config/waybar/scripts/theme.sh toggle
+# Antisèches, en plein écran (voir la règle for_window plus bas). Même script
+# pour toutes : le document à afficher est passé en argument.
+# Une virgule non protégée sépare deux commandes dans la syntaxe sway : une
+# classe Alacritty `general,instance` tronquerait donc la commande avant -e.
+# Sous Wayland, la classe générale suffit : elle devient l'app_id ci-dessous.
+bindsym $mod+F1           exec alacritty --class cheatsheet -e /home/julien/.config/help.sh wm-cheatsheet.md
+bindsym $mod+F2           exec alacritty --class cheatsheet -e /home/julien/.config/help.sh vim-cheatsheet.md
+
+### Session ------------------------------------------------------------------
+bindsym $mod+Shift+c      reload
+bindsym $mod+Shift+r      reload
+# Menu d'alimentation. systemctl n'a pas besoin de sudo : polkit l'autorise
+# pour la session locale active. Deux déclencheurs pour le même menu : le
+# raccourci clavier et le bouton d'alimentation physique (voir plus bas).
+bindsym $mod+Shift+e      exec $powermenu
+bindsym XF86PowerOff      exec $powermenu
+
+### Focus --------------------------------------------------------------------
+bindsym $mod+$left        focus left
+bindsym $mod+$down        focus down
+bindsym $mod+$up          focus up
+bindsym $mod+$right       focus right
+bindsym $mod+Left         focus left
+bindsym $mod+Down         focus down
+bindsym $mod+Up           focus up
+bindsym $mod+Right        focus right
+
+### Déplacer une fenêtre -----------------------------------------------------
+bindsym $mod+Shift+$left  move left
+bindsym $mod+Shift+$down  move down
+bindsym $mod+Shift+$up    move up
+bindsym $mod+Shift+$right move right
+bindsym $mod+Shift+Left   move left
+bindsym $mod+Shift+Down   move down
+bindsym $mod+Shift+Up     move up
+bindsym $mod+Shift+Right  move right
+
+### Bureaux ------------------------------------------------------------------
+# bindcode (et pas bindsym) : en AZERTY les chiffres exigent Shift, donc
+# `bindsym $mod+1` obligerait à faire Mod+Shift+1, ce qui entrerait en conflit
+# avec « envoyer la fenêtre au bureau 1 ». Le keycode ignore la disposition :
+# 10..19 = la rangée de chiffres, quelle que soit la langue.
+bindcode $mod+10 workspace number 1
+bindcode $mod+11 workspace number 2
+bindcode $mod+12 workspace number 3
+bindcode $mod+13 workspace number 4
+bindcode $mod+14 workspace number 5
+bindcode $mod+15 workspace number 6
+bindcode $mod+16 workspace number 7
+bindcode $mod+17 workspace number 8
+bindcode $mod+18 workspace number 9
+bindcode $mod+19 workspace number 10
+
+bindcode $mod+Shift+10 move container to workspace number 1
+bindcode $mod+Shift+11 move container to workspace number 2
+bindcode $mod+Shift+12 move container to workspace number 3
+bindcode $mod+Shift+13 move container to workspace number 4
+bindcode $mod+Shift+14 move container to workspace number 5
+bindcode $mod+Shift+15 move container to workspace number 6
+bindcode $mod+Shift+16 move container to workspace number 7
+bindcode $mod+Shift+17 move container to workspace number 8
+bindcode $mod+Shift+18 move container to workspace number 9
+bindcode $mod+Shift+19 move container to workspace number 10
+
+# Aller-retour entre les deux derniers bureaux. Sur Escape et pas sur Tab, déjà
+# pris par le sélecteur de fenêtres rofi.
+bindsym $mod+Escape workspace back_and_forth
+
+### Plusieurs écrans ---------------------------------------------------------
+# Sur h/l et non sur les flèches : $mod+Ctrl+flèche redimensionne déjà (voir
+# plus bas). `focus output` déplace le focus d'un écran à l'autre ;
+# `move workspace to output` emporte le bureau courant, avec tout ce qu'il
+# contient — c'est ce qu'on veut au branchement d'un écran, plutôt que de
+# déplacer les fenêtres une par une.
+bindsym $mod+Ctrl+$left        focus output left
+bindsym $mod+Ctrl+$right       focus output right
+bindsym $mod+Ctrl+Shift+$left  move workspace to output left
+bindsym $mod+Ctrl+Shift+$right move workspace to output right
+
+### Disposition --------------------------------------------------------------
+bindsym $mod+b            splith
+bindsym $mod+v            splitv
+bindsym $mod+s            layout stacking
+bindsym $mod+w            layout tabbed
+bindsym $mod+e            layout toggle split
+bindsym $mod+f            fullscreen
+# Flottant regroupé sur G, $mod+space servant au lanceur.
+bindsym $mod+Shift+g      floating toggle
+bindsym $mod+g            focus mode_toggle
+bindsym $mod+a            focus parent
+# L'inverse de $mod+a, sans lequel on ne peut que remonter dans l'arbre : on
+# sélectionne un groupe, on lui applique une disposition, et on redescend.
+bindsym $mod+Shift+a      focus child
+# Range le bureau d'un coup : fenêtre active large à gauche, les autres
+# empilées en colonne étroite à droite. Geste ponctuel — sway retuile
+# normalement ensuite.
+bindsym $mod+m            exec /home/julien/.config/sway/scripts/master-layout.py
+
+### Scratchpad (fenêtre "tiroir") --------------------------------------------
+# PAS `minus` : en AZERTY fr-oss le keysym `minus` est sur la touche 6, donc
+# keycode 15, déjà pris par le bureau 6 ci-dessus. On utilise P.
+bindsym $mod+Shift+p      move scratchpad
+bindsym $mod+p            scratchpad show
+# Une fenêtre affichée depuis le tiroir est déjà sur le bureau courant : la
+# déplacer vers ce même bureau ne retire pas son état scratchpad. Le retour en
+# mode tuilé le retire explicitement du tiroir.
+bindsym $mod+Ctrl+p       floating disable
+
+### Redimensionnement --------------------------------------------------------
+mode "resize" {
+    bindsym $left  resize shrink width   60px
+    bindsym $down  resize grow   height  60px
+    bindsym $up    resize shrink height  60px
+    bindsym $right resize grow   width   60px
+    bindsym Left   resize shrink width   60px
+    bindsym Down   resize grow   height  60px
+    bindsym Up     resize shrink height  60px
+    bindsym Right  resize grow   width   60px
+    bindsym Return mode "default"
+    bindsym Escape mode "default"
+}
+bindsym $mod+r mode "resize"
+
+# Redimensionnement direct, sans entrer dans le mode. Mêmes conventions que
+# dans le mode ci-dessus : droite et bas agrandissent.
+bindsym $mod+Ctrl+Left   resize shrink width   60px
+bindsym $mod+Ctrl+Right  resize grow   width   60px
+bindsym $mod+Ctrl+Down   resize grow   height  60px
+bindsym $mod+Ctrl+Up     resize shrink height  60px
+
+# Souris : Mod + clic gauche pour déplacer, Mod + clic droit pour redimensionner
+floating_modifier $mod normal
+
+### Son / écran / lecture ----------------------------------------------------
+# Volume et luminosité passent par osd.sh, qui affiche une jauge à l'écran via
+# SwayOSD. Les touches agissaient jusqu'ici sans le moindre retour visuel : rien
+# ne disait où en était le volume, ni qu'on avait atteint le maximum. Le script
+# retombe sur wpctl et brightnessctl — les commandes qui étaient ici — si le
+# démon SwayOSD ne tourne pas.
+bindsym --locked XF86AudioRaiseVolume  exec $osd volume-up
+bindsym --locked XF86AudioLowerVolume  exec $osd volume-down
+bindsym --locked XF86AudioMute         exec $osd volume-mute
+bindsym --locked XF86AudioMicMute      exec $osd mic-mute
+bindsym --locked XF86MonBrightnessUp   exec $osd light-up
+bindsym --locked XF86MonBrightnessDown exec $osd light-down
+bindsym --locked XF86AudioPlay         exec playerctl play-pause
+bindsym --locked XF86AudioNext         exec playerctl next
+bindsym --locked XF86AudioPrev         exec playerctl previous
+
+### Captures d'écran ---------------------------------------------------------
+# Passe par un script maison plutôt que d'appeler grimshot directement :
+# grimshot n'existe que sur Fedora, Debian et Raspberry Pi OS ne l'empaquettent
+# pas. Le script l'utilise s'il est présent, et retombe sur grim + slurp sinon.
+# Copie dans le presse-papier par défaut, Ctrl = enregistre dans ~/Images.
+set $shot /home/julien/.config/sway/scripts/screenshot.sh
+bindsym Print            exec $shot screen
+bindsym Shift+Print      exec $shot area
+bindsym $mod+Print       exec $shot active
+bindsym Ctrl+Print       exec $shot screen save
+bindsym Ctrl+Shift+Print exec $shot area save
+
+# Enregistrement vidéo, pendant de la capture d'image. Le MÊME raccourci démarre
+# et arrête : wf-recorder n'a pas de mode bascule, c'est le script qui tient
+# l'état.
+set $rec /home/julien/.config/sway/scripts/record.sh
+bindsym $mod+Shift+Print      exec $rec screen
+bindsym $mod+Ctrl+Shift+Print exec $rec area
+
+
+### Capot --------------------------------------------------------------------
+# Fermer le capot verrouille l'écran. `--locked` pour que la bascule soit prise
+# même écran déjà verrouillé, `--reload` pour qu'un `$mod+Maj+C` ne réévalue pas
+# la position du capot et ne verrouille pas la session au rechargement.
+#
+# La mise en veille elle-même n'est PAS ici : c'est logind qui la déclenche
+# (HandleLidSwitch=suspend, cf. run_onchange_after_15-logind.sh.tmpl), et
+# swayidle verrouille aussi sur `before-sleep`. Ce bindswitch ne fait que
+# verrouiller tout de suite, sans attendre que la suspension démarre.
+bindswitch --reload --locked lid:on exec $lock
+
+### Règles de fenêtres -------------------------------------------------------
+for_window [app_id="cheatsheet"]           fullscreen enable
+for_window [app_id="pavucontrol"]          floating enable, resize set 900 600
+for_window [app_id="blueman-manager"]      floating enable, resize set 900 600
+for_window [app_id="nm-connection-editor"] floating enable
+for_window [app_id="nmtui"]                floating enable, resize set 900 650
+for_window [app_id="org.gnome.Loupe"]      floating enable, resize set 1000 700
+for_window [app_id="udiskie"]              floating enable
+for_window [window_role="pop-up"]          floating enable
+for_window [window_role="bubble"]          floating enable
+for_window [window_type="dialog"]          floating enable
+# Titre : nom de l'app devant, en gras majuscules (balises Pango). %app_id pour Wayland, %class pour XWayland
+# (l'autre est vide).
+for_window [all] title_format "<span weight='bold' text_transform='uppercase'>%app_id%class</span>: %title"
+# Intégration systemd : cible de session, portails xdg-desktop-portal (partage
+# d'écran), placement des processus dans les cgroups. Les deux familles la
+# fournissent dans /etc/sway/config.d/ — 10-systemd-* sur Fedora,
+# 50-systemd-user.conf sur Debian — donc un seul include suffit.
+#
+# Ne PAS étendre l'include à /usr/share/sway/config.d/ : ces drop-ins Fedora
+# relancent leur propre waybar, swayidle, agent polkit et autostart XDG, et
+# redéfinissent les raccourcis volume/luminosité — tout ce que cette config
+# gère déjà. Les inclure fait tourner chaque composant en double et écrase les
+# bindings d'ici.
+include /etc/sway/config.d/*.conf
+
+# Le drop-in ci-dessus importe les variables dans systemd mais ne demarre
+# aucune cible : graphical-session.target reste inactive, donc les unites user
+# qui s'y accrochent (hyprmnesia-tray.service) ne partent jamais. sway-session
+# .target est liee a graphical-session.target par BindsTo et la reveille.
+exec --no-startup-id systemctl --user import-environment WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP && systemctl --user start sway-session.target

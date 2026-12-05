@@ -1,0 +1,1 @@
+[ -d "$HOME/.cargo/bin" ] && export PATH="$HOME/.cargo/bin:$PATH"  # cargo install (flavours, …) ; pas de ~/.cargo/env avec le cargo de la distro

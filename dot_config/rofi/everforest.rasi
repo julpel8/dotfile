@@ -1,0 +1,111 @@
+/* Everforest Dark — accordé à waybar / polybar / alacritty */
+
+@import "palette-runtime.rasi"
+
+* {
+    background-color: transparent;
+    text-color:       @text;
+    margin:  0;
+    padding: 0;
+    spacing: 0;
+}
+
+window {
+    background-color: @base;
+    border:           2px;
+    border-color:     @blue;
+    border-radius:    8px;
+    width:            42%;
+    padding:          0;
+}
+
+mainbox {
+    padding: 12px;
+    spacing: 10px;
+}
+
+inputbar {
+    background-color: @mantle;
+    border-radius:    6px;
+    padding:          10px 14px;
+    spacing:          10px;
+    children:         [ prompt, entry ];
+}
+
+prompt {
+    text-color: @blue;
+}
+
+entry {
+    placeholder:            "Rechercher…";
+    placeholder-color:      @overlay0;
+    cursor:                 text;
+}
+
+listview {
+    lines:         10;
+    columns:       1;
+    scrollbar:     false;
+    fixed-height:  false;
+    spacing:       2px;
+}
+
+element {
+    padding:       8px 12px;
+    spacing:       12px;
+    border-radius: 6px;
+    cursor:        pointer;
+}
+
+element normal.normal {
+    text-color: @subtext0;
+}
+
+element selected.normal {
+    background-color: @surface0;
+    text-color:       @lavender;
+}
+
+element alternate.normal {
+    text-color: @subtext0;
+}
+
+element-icon {
+    size:             1.1em;
+    vertical-align:   0.5;
+}
+
+element-text {
+    vertical-align: 0.5;
+    text-color:     inherit;
+}
+
+mode-switcher {
+    spacing: 8px;
+}
+
+button {
+    padding:          6px;
+    border-radius:    6px;
+    background-color: @mantle;
+    text-color:       @overlay0;
+    cursor:           pointer;
+}
+
+button selected {
+    background-color: @surface0;
+    text-color:       @blue;
+}
+
+message {
+    padding:          8px;
+    border-radius:    6px;
+    background-color: @mantle;
+}
+
+error-message {
+    padding:          12px;
+    background-color: @red;
+    text-color:       @base;
+    border-radius:    6px;
+}

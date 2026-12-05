@@ -1,0 +1,26 @@
+# Gigavolt Light : version claire faite à la main de Gigavolt (Aidan Swope),
+# qui n'existe qu'en sombre dans tinted-theming/schemes.
+# Gris inversés (fond clair, texte foncé), teintes gardées mais foncées pour
+# rester lisibles sur fond clair.
+# base00 fond · base01 fond relevé · base02 sélection · base03 commentaires
+# base04 texte discret · base05 texte · base06/07 texte fort
+# base08 rouge · base09 orange · base0A jaune · base0B vert · base0C cyan
+# base0D bleu (accent) · base0E violet · base0F brun/divers
+scheme: "Gigavolt Light"
+author: "Julien Pelletier, d'après Gigavolt d'Aidan Swope"
+base00: "f4f5fb"
+base01: "e3e5f0"
+base02: "cfd2e4"
+base03: "5b8ba0"
+base04: "5a576e"
+base05: "2d303d"
+base06: "202126"
+base07: "16171b"
+base08: "f25500"
+base09: "00a85a"
+base0A: "e0a800"
+base0B: "3fae00"
+base0C: "e0309f"
+base0D: "0a9cff"
+base0E: "7a5cff"
+base0F: "3d6bff"

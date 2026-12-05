@@ -1,0 +1,45 @@
+# Alacritty — même terminal sous i3 (X11) et sway (Wayland).
+# La mise à l'échelle est automatique : Xft.dpi côté i3, scale de sortie côté sway.
+
+[general]
+import = ["~/.config/alacritty/theme-runtime.toml"]
+live_config_reload = true
+
+[window]
+padding = { x = 10, y = 10 }
+dynamic_padding = true
+decorations = "none"
+opacity = 0.95
+dynamic_title = true
+
+[scrolling]
+history = 20000
+
+# ATTENTION : Alacritty n'a pas de liste de repli. Si la famille est absente,
+# fontconfig substitue son défaut (Noto Sans, PROPORTIONNELLE) et le terminal
+# devient illisible, les colonnes ne s'alignant plus.
+# Toujours vérifier après un changement :  fc-match "JetBrainsMono Nerd Font Mono"
+#
+# Variante « Mono » (et pas la simple « JetBrainsMono Nerd Font ») : elle est la
+# seule à ramener les icônes à une cellule. Sans elle, un glyphe large décale
+# tout le reste de la ligne dans le terminal.
+[font]
+size = 12
+normal = { family = "JetBrainsMono Nerd Font Mono", style = "Regular" }
+bold   = { family = "JetBrainsMono Nerd Font Mono", style = "Bold" }
+italic = { family = "JetBrainsMono Nerd Font Mono", style = "Italic" }
+
+[cursor]
+style = { shape = "Block", blinking = "On" }
+
+# Liens cliquables (clic). Définir [hints] remplace la liste par défaut :
+# cette règle la recopie et ajoute claude-resume:// (liens du
+# bilan, ouverts par ~/.local/bin/claude-resume via xdg-open).
+[[hints.enabled]]
+regex = "(ipfs:|ipns:|magnet:|mailto:|gemini://|gopher://|https://|http://|news:|file:|git://|ssh:|ftp://|claude-resume://)[^\u0000-\u001F\u007F-\u009F<>\"\\s{-}\\^⟨⟩`\\\\]+"
+hyperlinks = true
+post_processing = true
+persist = false
+command = "xdg-open"
+mouse = { enabled = true }
+binding = { key = "O", mods = "Control|Shift" }

@@ -1,0 +1,23 @@
+# Scheme NUIT du bureau (palettes exactes de la session, extraites de
+# waybar/scripts/apply-theme.sh). Pair de everforest-light-medium.
+#
+# Note : deux valeurs se confondent volontiers (blanc = texte, vert = jaune,
+# gris = surcouche) : c'est la palette telle quelle, pas un lissage.
+scheme: "Everforest Dark (Hard)"
+author: "Julien Pel"
+base00: "2D353B"
+base01: "232A2E"
+base02: "343F44"
+base03: "3D484D"
+base04: "7A8478"
+base05: "D3C6AA"
+base06: "D3C6AA"
+base07: "FFFBFE"
+base08: "E67E80"
+base09: "E69875"
+base0A: "DBBC7F"
+base0B: "DBBC7F"
+base0C: "83C092"
+base0D: "D699B6"
+base0E: "7FBBB3"
+base0F: "7A8478"

@@ -1,0 +1,23 @@
+# Sortie video et facteur d'echelle : donnees par machine (chezmoi data :
+# sway_output, sway_scale). Ce fichier est inclus par sway/config — lui-même
+# regenere par `flavors apply` — afin que les donnees machine ne passent pas
+# par la template flavours (identique sur toutes les machines).
+output {{ .sway_output }} {
+    scale {{ .sway_scale }}
+    bg $base solid_color
+}
+
+# Deux ecrans : ancrer le bureau 1 sur le panneau interne. Sans cette ligne sway
+# pose le bureau 1 sur la PREMIERE sortie enumeree, et cet ordre change d'un
+# demarrage a l'autre : un demarrage sur deux depose le focus sur l'ecran
+# externe. Tout ce qu'on lance part alors la-bas, et la session parait sourde
+# aux raccourcis alors qu'elle les execute — ailleurs. Un `swaymsg reload`
+# ramenait le focus au bon endroit, d'ou le « ca marche apres relance ».
+workspace 1 output {{ .sway_output }}
+{{- if stat "/usr/libexec/evolution-data-server/evolution-alarm-notify" }}
+
+# Rappels du calendrier et des taches (Baikal, via le compte Evolution) : le
+# service tourne sans fenetre et notifie par dunst. Sous GNOME il part par
+# /etc/xdg/autostart ; sway ne lit pas ce dossier, d'ou cette ligne.
+exec --no-startup-id /usr/libexec/evolution-data-server/evolution-alarm-notify
+{{- end }}

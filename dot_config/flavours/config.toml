@@ -1,0 +1,30 @@
+# flavours — palettes base16 de la session (sway, dunst, swaylock).
+# Fichier géré par chezmoi : éditer la source, pas ce fichier.
+#
+# `flavors apply <scheme>` réécrit les fichiers `file` ci-dessous depuis les
+# templates `template`/`subtemplate` (répertoire dot_config/flavours/templates/
+# chezmoi). Les schemes du dépôt base16 sont dans
+# ~/.local/share/flavours/base16/schemes/ ; les schemes locaux (paires
+# jour/nuit du bureau) sont dans ~/.config/flavours/schemes/.
+#
+# La bascule jour/nuit à chaud (waybar/scripts/apply-theme.sh, nightmode.sh,
+# swaylock/lock.sh) ne passe PAS par flavors : elle lit les fichiers de scheme
+# de palette.sh et recolorise sans réécrire ces fichiers.
+
+[[item]]
+file = "/home/julien/.config/sway/config"
+template = "julpel"
+subtemplate = "sway-config"
+rewrite = true
+
+[[item]]
+file = "/home/julien/.config/dunst/dunstrc"
+template = "julpel"
+subtemplate = "dunstrc"
+rewrite = true
+
+[[item]]
+file = "/home/julien/.config/swaylock/config"
+template = "julpel"
+subtemplate = "swaylock-config"
+rewrite = true

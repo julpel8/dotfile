@@ -1,0 +1,33 @@
+# Scheme JOUR du bureau (palettes exactes de la session, extraites de
+# waybar/scripts/apply-theme.sh). Format : celui du dépôt base16-colorschemes
+# (cf. ~/.local/share/flavours/base16/schemes/).
+#
+# Mapping des 16 emplacements base16 aux rôles de la session :
+#   base00 fond        base08 rouge     base09 pêche
+#   base01 manteau     base0A jaune     base0B vert (accent)
+#   base02 surface0    base0C lavande   base0D mauve
+#   base03 surface1    base0E bleu      base0F gris
+#   base04 surcouche   base06 blanc
+#   base05 texte       base07 blanc vif
+#
+# Après un `flavors apply` d'un AUTRE scheme, mettre à jour cette paire
+# (jour+nuit) pour garder la bascule jour/nuit, et les variables DAY_SCHEME /
+# NIGHT_SCHEME de palette.sh.
+scheme: "Everforest Light (Medium)"
+author: "Julien Pel"
+base00: "FDF6E3"
+base01: "F4F0D9"
+base02: "EFEBD4"
+base03: "E6E2CC"
+base04: "939F91"
+base05: "5C6A72"
+base06: "E0DCC7"
+base07: "F2EFDF"
+base08: "F85552"
+base09: "F57D26"
+base0A: "DFA000"
+base0B: "8DA101"
+base0C: "35A77C"
+base0D: "DF69BA"
+base0E: "3A94C5"
+base0F: "939F91"

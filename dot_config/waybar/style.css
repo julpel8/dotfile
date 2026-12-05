@@ -1,0 +1,234 @@
+/* Waybar — Everforest Dark (palette a faible taux de bleu). */
+
+@import url("accent-runtime.css");
+
+/* Gris des éléments éteints : overlay0 du thème, rapproché du texte de 30 %
+   pour mieux se lire. Fonce sur thème clair, éclaircit sur thème sombre. */
+@define-color dim mix(@overlay0, @text, 0.3);
+
+* {
+    /* Une seule famille : JetBrainsMono Nerd Font porte le texte ET les icônes
+       (Font Awesome y est fusionnée). C'est ce qui supprime le piège de la pile
+       précédente, où Font Awesome — police d'ICÔNES, pourvue de capitales mais
+       ni de minuscules ni de ponctuation — affichait la barre EN MAJUSCULES et
+       l'heure sans ses deux-points dès qu'elle passait devant une police de
+       texte. Variante sans suffixe « Mono » : les icônes gardent leur largeur
+       naturelle, ce qui convient à une barre. */
+    font-family: "JetBrainsMono Nerd Font", "Noto Sans", monospace;
+    font-size: 15px;
+    /* JetBrains Mono étant à chasse fixe, les chiffres sont déjà alignés et la
+       barre ne bouge pas quand le CPU varie. On garde `tnum` pour que ça reste
+       vrai si la pile repasse un jour sur une proportionnelle.
+       NB : Waybar utilise le CSS de GTK, pas celui d'un navigateur. La
+       propriété CSS `font-variant-numeric` n'y existe PAS et fait échouer le
+       démarrage — il faut passer par font-feature-settings. */
+    font-feature-settings: "tnum";
+    min-height: 0;
+    border: none;
+    border-radius: 0;
+}
+
+/* --- Îlots ---
+   La fenêtre de la barre est transparente : seuls les groupes de gauche et de
+   droite ont un fond, en blocs arrondis. Fond un peu transparent, que swayfx
+   floute (layer_effects dans ~/.config/swayfx/config). Le groupe central est
+   vide et reste sans fond, sinon il dessinerait une pastille vide. Les marges
+   de la barre sont dans config.jsonc. */
+window#waybar {
+    background: transparent;
+    color: @text;
+}
+
+.modules-left,
+.modules-right {
+    background: alpha(@barbg, 0.70);
+    border-radius: 12px;
+    padding: 0 4px;
+}
+
+/* Chaque module en pastille : coins ronds, et 4 px de vide en haut et en bas,
+   pour que survols, bureau actif et horloge ne touchent pas le bord de
+   l'îlot. */
+.modules-left > widget > *,
+.modules-right > widget > * {
+    border-radius: 8px;
+    margin: 4px 0;
+}
+
+/* --- Bureaux --- */
+#workspaces button {
+    padding: 0 8px;
+    color: @dim;
+    background: transparent;
+    border-radius: 8px;
+}
+
+#workspaces button.focused,
+#workspaces button.visible {
+    color: @blue;
+    background: @surface0;
+}
+
+#workspaces button.urgent {
+    color: @base;
+    background: @red;
+}
+
+#workspaces button:hover {
+    background: @surface1;
+    color: @text;
+}
+
+#mode {
+    padding: 0 8px;
+    color: @base;
+    background: @peach;
+    font-weight: bold;
+}
+
+/* --- Modules de droite --- */
+#tray,
+#custom-claude,
+#custom-menu,
+#custom-variant,
+#custom-nightmode,
+#custom-display,
+#custom-accordion,
+#custom-tailscale,
+#custom-protonvpn,
+#custom-ssh,
+#pulseaudio,
+#network,
+#custom-publicip,
+#cpu,
+#memory,
+#battery,
+#bluetooth,
+#custom-clock {
+    /* Gouttière serrée : `spacing` de la config sépare déjà les modules, ce
+       padding ne sert qu'à ne pas coller le texte au fond coloré. */
+    padding: 0 7px;
+    color: @text;
+}
+
+/* Boutons VPN : texte foncé = protégé, gris = inactif, orange/rouge = à traiter.
+   Ce sont des boutons cliquables, donc curseur explicite et retour au survol. */
+#custom-tailscale,
+#custom-protonvpn {
+    color: @dim;
+}
+
+#custom-tailscale.connected,
+#custom-protonvpn.connected {
+    color: @text;
+}
+
+/* Trafic sorti par une autre machine du tailnet ; rouge si elle ne répond plus. */
+#custom-tailscale.exit {
+    color: @blue;
+}
+
+#custom-tailscale.exit-offline {
+    color: @red;
+}
+
+#custom-tailscale.needslogin {
+    color: @peach;
+}
+
+#custom-tailscale.absent,
+#custom-protonvpn.absent,
+#custom-protonvpn.broken {
+    color: @red;
+}
+
+/* SSH : gris = actif sans personne dedans, orange = actif avec une session
+   ouverte (à surveiller), bleu = arrêté (état volontaire, pas une alerte). */
+#custom-ssh.idle {
+    color: @dim;
+}
+
+#custom-ssh.connected {
+    color: @peach;
+}
+
+#custom-ssh.stopped {
+    color: @blue;
+}
+
+#custom-tailscale:hover,
+#custom-protonvpn:hover,
+#custom-ssh:hover,
+#bluetooth:hover,
+#custom-claude:hover,
+#custom-menu:hover,
+#custom-variant:hover,
+#custom-nightmode:hover,
+#custom-publicip:hover,
+#custom-display:hover,
+#custom-accordion:hover {
+    background: @surface0;
+}
+
+/* Mode accordéon : accent quand actif, gris quand inactif (même convention que
+   le mode nuit et les VPN). */
+#custom-accordion.on  { color: @text; }
+#custom-accordion.off { color: @dim; }
+
+/* Menu « … » (thème, mode nuit, veille, alimentation) : gris discret. L'œil
+   orange qui s'ajoute quand la veille est bloquée suit la convention des VPN :
+   la couleur signale ce qui a été DÉTOURNÉ de son réglage habituel. Pêche et
+   non vert : un état qu'on veut remarquer et défaire. */
+#custom-menu.normal  { color: @dim; }
+#custom-menu.inhibit { color: @peach; }
+/* Protection des yeux : ocre quand elle chauffe l'écran, gris quand elle dort. */
+#custom-nightmode.on  { color: @text; }
+#custom-nightmode.off { color: @dim; }
+
+/* Crayon collé aux bureaux : renomme le bureau ouvert (« numéro:nom »).
+   Gris, pour rester discret à côté des numéros. */
+#custom-wsname       { padding: 0 8px; color: @dim; }
+#custom-wsname:hover { background: @surface0; color: @text; }
+
+#pulseaudio        { color: @text; }
+#pulseaudio.muted  { color: @dim; }
+#network           { color: @text; }
+#network.disconnected { color: @red; }
+#custom-publicip         { color: @text; }
+#custom-publicip.offline { color: @dim; }
+#cpu               { color: @text; }
+#memory            { color: @text; }
+
+#battery           { color: @text; }
+
+/* Largeur fixe des modules chiffrés : icône, espace et « 100% ». Sans elle,
+   « 28% » qui devient « 4% » décale tous les modules de gauche. Le texte est
+   centré dans la boîte. */
+#pulseaudio,
+#cpu,
+#memory,
+#battery { min-width: 56px; }
+
+/* Bluetooth : gris quand la radio dort, couleur du texte quand elle est
+   allumée, qu'un appareil soit connecté ou non. */
+#bluetooth              { color: @text; }
+#bluetooth.connected    { color: @text; }
+#bluetooth.off,
+#bluetooth.disabled     { color: @dim; }
+
+#battery.warning   { color: @peach; }
+#battery.critical  { color: @red; }
+#battery.charging  { color: @text; }
+
+#custom-clock {
+    color: @base;
+    background: @blue;
+    font-weight: bold;
+}
+
+#custom-clock.night { background: @yellow; }
+
+#tray menu {
+    background: @mantle;
+    color: @text;
+}

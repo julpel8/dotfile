@@ -1,0 +1,89 @@
+{{ if .sway -}}
+#!/usr/bin/env bash
+# 70-swayfx — compile swayfx puis pose l'entrée « SwayFX » de l'écran de
+# connexion.
+#
+# swayfx (sway avec coins ronds, ombres et flou) n'a pas de paquet pour Ubuntu
+# 26.04. `swayfx-build` (~/.local/bin, posé par chezmoi avant ce script) le
+# compile dans ~/.local/opt/swayfx, avec son propre wlroots. Il installe ses
+# paquets de compilation par apt, d'où sudo. Compilation lancée seulement sur
+# Ubuntu x86_64, seul cas testé. Ailleurs (Fedora, rpi5), swayfx n'est posé
+# que si le dossier a été copié à la main.
+#
+# Numéro 70 : dernier script. Une compilation ratée sort en erreur, donc le
+# script rejoue au prochain apply, sans bloquer les scripts d'avant.
+#
+# La session lit ~/.config/swayfx/config, qui inclut la config sway et ajoute
+# les effets. Avec le pilote Nvidia propriétaire, l'entrée passe en plus
+# --unsupported-gpu et WLR_NO_HARDWARE_CURSORS=1, comme « Sway (Nvidia) »
+# (cf. 16-sway-nvidia).
+#
+# GDM ne lit les sessions que dans /usr/share/wayland-sessions, d'où sudo.
+#
+# Les lignes suivantes changent le contenu du script quand swayfx apparaît ou
+# disparaît, ou quand swayfx-build change (nouvelle version) : chezmoi le
+# relance alors au prochain apply.
+# swayfx installé : {{ if stat (joinPath .chezmoi.homeDir ".local/opt/swayfx/bin/sway") }}oui{{ else }}non{{ end }}
+# swayfx-build : {{ include "dot_local/bin/executable_swayfx-build" | sha256sum }}
+
+set -uo pipefail
+
+DRYRUN="${DRYRUN:-0}"
+SWAYFX={{ .chezmoi.homeDir }}/.local/opt/swayfx/bin/sway
+CONFIG={{ .chezmoi.homeDir }}/.config/swayfx/config
+
+log() {
+    local level="$1"; shift
+    printf '%s [%-5s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$level" "$*" >&2
+}
+
+{{ if and (eq .chezmoi.osRelease.id "ubuntu") (eq .chezmoi.arch "amd64") -}}
+BUILD={{ .chezmoi.homeDir }}/.local/bin/swayfx-build
+if [[ "$DRYRUN" == "1" ]]; then
+    log DRY "lancerait $BUILD"
+elif ! "$BUILD"; then
+    log ERR "compilation de swayfx ratée (journaux : ~/.cache/swayfx-build)"
+    exit 1
+fi
+{{- end }}
+
+if [[ ! -x "$SWAYFX" ]]; then
+    log INFO "swayfx absent ($SWAYFX) — étape ignorée"
+    exit 0
+fi
+
+if [[ -e /proc/driver/nvidia/version ]]; then
+    SESSION=/usr/share/wayland-sessions/swayfx-nvidia.desktop
+    NAME="SwayFX (Nvidia)"
+    COMMENT="swayfx (sway avec effets) avec --unsupported-gpu, pour le pilote Nvidia propriétaire"
+    EXEC="env WLR_NO_HARDWARE_CURSORS=1 $SWAYFX --unsupported-gpu -c $CONFIG"
+else
+    SESSION=/usr/share/wayland-sessions/swayfx.desktop
+    NAME="SwayFX"
+    COMMENT="swayfx : sway avec coins ronds, ombres et flou"
+    EXEC="$SWAYFX -c $CONFIG"
+fi
+
+WANT="# Posé par chezmoi (run_onchange_after_70-swayfx.sh.tmpl). Ne pas éditer ici.
+[Desktop Entry]
+Name=$NAME
+Comment=$COMMENT
+Exec=$EXEC
+Type=Application
+DesktopNames=sway"
+
+if [[ -f "$SESSION" ]] && [[ "$(cat "$SESSION")" == "$WANT" ]]; then
+    log OK "session déjà en place : $SESSION"
+    exit 0
+fi
+
+if [[ "$DRYRUN" == "1" ]]; then
+    log DRY "écrirait $SESSION :"
+    printf '%s\n' "$WANT" >&2
+    exit 0
+fi
+
+sudo install -d -m 0755 "$(dirname "$SESSION")"
+printf '%s\n' "$WANT" | sudo tee "$SESSION" >/dev/null
+log OK "session posée : $SESSION — choisir « $NAME » à la connexion"
+{{ end -}}

@@ -1,0 +1,117 @@
+{{ if .sway -}}
+#!/usr/bin/env bash
+# 30-fonts — JetBrainsMono Nerd Font dans ~/.local/share/fonts.
+#
+# packages.yaml hash: {{ include ".chezmoidata/packages.yaml" | sha256sum }}
+#
+# Pourquoi pas le gestionnaire de paquets : les polices y sont découpées
+# différemment sur chaque distribution (Fedora sépare fontawesome-free et
+# -brands, Debian n'a qu'un fonts-font-awesome souvent en retard d'une version
+# majeure), et aucune ne fournit la variante Nerd Font. Une archive amont donne
+# la MÊME version partout, sans sudo.
+#
+# Idempotent : si le marqueur de version correspond déjà, le script ne
+# télécharge rien.
+
+set -uo pipefail
+
+DRYRUN="${DRYRUN:-0}"
+
+VERSION="{{ .fonts.nerd_fonts }}"
+FONTDIR="$HOME/.local/share/fonts/JetBrainsMonoNerdFont"
+STAMP="$FONTDIR/.version"
+URL="https://github.com/ryanoasis/nerd-fonts/releases/download/${VERSION}/JetBrainsMono.zip"
+
+log() {
+    local level="$1"; shift
+    printf '%s [%-5s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$level" "$*" >&2
+}
+
+run() {
+    if [[ "$DRYRUN" == "1" ]]; then
+        log DRY "$*"
+    else
+        "$@"
+    fi
+}
+
+if [[ -f "$STAMP" && "$(cat "$STAMP")" == "$VERSION" ]]; then
+    log OK "JetBrainsMono Nerd Font $VERSION déjà installée"
+    exit 0
+fi
+
+if [[ "$DRYRUN" == "1" ]]; then
+    log DRY "télécharger et installer JetBrainsMono Nerd Font $VERSION -> $FONTDIR"
+    exit 0
+fi
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+log INFO "téléchargement de JetBrainsMono Nerd Font $VERSION"
+if ! curl -fsSL -o "$TMP/JetBrainsMono.zip" "$URL"; then
+    log ERROR "téléchargement impossible : $URL"
+    exit 1
+fi
+
+# Vérification d'intégrité. SHA-256.txt couvre toutes les archives de la
+# release ; on n'en extrait que notre ligne. Un miroir d'entreprise ou un
+# portail captif qui renvoie une page HTML est ainsi attrapé ici plutôt que
+# par un unzip qui échoue plus loin sans expliquer pourquoi.
+if curl -fsSL -o "$TMP/SHA-256.txt" \
+        "https://github.com/ryanoasis/nerd-fonts/releases/download/${VERSION}/SHA-256.txt"; then
+    EXPECTED="$(awk '$2 ~ /(^|\/)JetBrainsMono\.zip$/ { print $1; exit }' "$TMP/SHA-256.txt")"
+    ACTUAL="$(sha256sum "$TMP/JetBrainsMono.zip" | cut -d' ' -f1)"
+    if [[ -z "$EXPECTED" ]]; then
+        log WARN "JetBrainsMono.zip absent de SHA-256.txt — vérification sautée"
+    elif [[ "$EXPECTED" != "$ACTUAL" ]]; then
+        log ERROR "empreinte incorrecte : attendu $EXPECTED, obtenu $ACTUAL"
+        exit 1
+    else
+        log OK "empreinte vérifiée"
+    fi
+else
+    log WARN "SHA-256.txt indisponible — vérification sautée"
+fi
+
+if ! unzip -q -o "$TMP/JetBrainsMono.zip" -d "$TMP/extract"; then
+    log ERROR "archive illisible"
+    exit 1
+fi
+
+# On ne garde que deux des trois variantes livrées :
+#   *NerdFont-*      icônes à leur largeur naturelle -> barre, lanceur, sway
+#   *NerdFontMono-*  icônes ramenées à une cellule   -> terminal
+# La troisième (*NerdFontPropo-*) rend le texte proportionnel : inutile ici, et
+# elle piégerait un fc-match en fournissant une famille de plus.
+mkdir -p "$FONTDIR"
+rm -f "$FONTDIR"/*.ttf
+COUNT=0
+while IFS= read -r -d '' f; do
+    cp "$f" "$FONTDIR/"
+    COUNT=$((COUNT + 1))
+done < <(find "$TMP/extract" -type f \
+    \( -name 'JetBrainsMonoNerdFont-*.ttf' -o -name 'JetBrainsMonoNerdFontMono-*.ttf' \) -print0)
+
+if [[ "$COUNT" -eq 0 ]]; then
+    log ERROR "aucun fichier de police trouvé dans l'archive — nommage amont changé ?"
+    exit 1
+fi
+
+echo "$VERSION" > "$STAMP"
+log OK "$COUNT fichiers installés dans $FONTDIR"
+
+# Sans ce cache, les applications déjà lancées ET les nouvelles continuent de
+# ne pas voir la police.
+run fc-cache -f "$FONTDIR" >/dev/null
+log OK "cache fontconfig régénéré"
+
+# Garde-fou : Alacritty n'a pas de liste de repli, une substitution silencieuse
+# rendrait le terminal proportionnel.
+MATCH="$(fc-match -f '%{family[0]}' 'JetBrainsMono Nerd Font Mono' 2>/dev/null)"
+if [[ "$MATCH" != "JetBrainsMono Nerd Font Mono" ]]; then
+    log WARN "fc-match renvoie « $MATCH » au lieu de la police attendue"
+fi
+
+log INFO "terminé."
+{{ end -}}
