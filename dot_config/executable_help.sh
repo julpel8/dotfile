@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Affiche une antisèche markdown de ~ dans un lecteur paginé.
-# Appelé par $mod+F1 (fenêtres) et $mod+F2 (édition) depuis sway.
+# Appelé par $mod+F1 depuis sway.
 # Un seul script pour toutes les aides : le nom du document est l'argument.
 
 DOC="$HOME/${1:-wm-cheatsheet.md}"

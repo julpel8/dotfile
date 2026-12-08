@@ -16,7 +16,6 @@
 | `Win` + `Maj` + `E` | Déconnexion, veille, redémarrage ou arrêt |
 | `Win` + `Maj` + `C` ou `R` | Recharger Sway |
 | `Win` + `F1` | Afficher cette aide |
-| `Win` + `F2` | Antisèche de Vim et Neovim |
 
 ## Organisation des fenêtres
 
