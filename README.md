@@ -21,7 +21,7 @@ to `~/.config/chezmoi/chezmoi.toml`:
 
 ## Shortcuts
 
-`Win` is the Super key. `Win` + `F1` shows the full list.
+`Win` is the Super key.
 
 | Keys | Action |
 |---|---|

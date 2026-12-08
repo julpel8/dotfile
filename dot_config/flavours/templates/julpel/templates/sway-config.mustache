@@ -211,12 +211,6 @@ bindsym $mod+Shift+n      exec ~/.config/waybar/scripts/nightmode.sh cycle
 bindsym Mod1+Shift+n      exec ~/.config/waybar/scripts/nightmode.sh cycle
 # Ctrl+Win+N: light theme <-> dark theme (independent of night mode).
 bindsym $mod+Control+n    exec ~/.config/waybar/scripts/theme.sh toggle
-# Cheat sheets, full screen (see the for_window rule below). One script for
-# all: the document to show is passed as argument.
-# An unprotected comma separates two commands in sway syntax: an Alacritty
-# class `general,instance` would cut the command before -e.
-# On Wayland the general class is enough: it becomes the app_id below.
-bindsym $mod+F1           exec alacritty --class cheatsheet -e ~/.config/help.sh wm-cheatsheet.md
 
 ### Session ------------------------------------------------------------------
 bindsym $mod+Shift+c      reload
@@ -390,7 +384,6 @@ bindsym $mod+Ctrl+Shift+Print exec $rec area
 bindswitch --reload --locked lid:on exec $lock
 
 ### Window rules ---------------------------------------------------------------
-for_window [app_id="cheatsheet"]           fullscreen enable
 for_window [app_id="pavucontrol"]          floating enable, resize set 900 600
 for_window [app_id="blueman-manager"]      floating enable, resize set 900 600
 for_window [app_id="nm-connection-editor"] floating enable

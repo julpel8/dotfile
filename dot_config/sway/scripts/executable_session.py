@@ -12,8 +12,8 @@ One line to check it:
 So this script does the job another way: it reads the container tree, notes
 for each window the command that started it (`/proc/<pid>/cmdline`) and its
 working directory, then REPLAYS that tree at the next session by opening the
-apps in order and setting up the splits between each one: the move
-described in wm-cheatsheet.md, done by a program.
+apps in order and setting up the splits between each one, the way you
+would do it by hand.
 
 What comes back: the apps, their workspace, their place in the tree, tabbed
 and stacked layouts, the working directory of terminals, the position and
@@ -57,7 +57,7 @@ WINDOW_TIMEOUT = 20          # max wait for a window to appear
 # and finding them at login would be a nuisance. These are the app_ids set
 # by the sway config and the bar modules.
 SKIP_APP_IDS = {
-    "cheatsheet", "nmtui", "rofi", "pavucontrol", "blueman-manager",
+    "nmtui", "rofi", "pavucontrol", "blueman-manager",
     "nm-connection-editor", "wdisplays", "swaynag",
 }
 
