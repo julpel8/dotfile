@@ -18,13 +18,13 @@ set $term    alacritty
 set $menu    rofi -show drun
 set $run     rofi -show run
 set $windows rofi -show window
-set $lock    /home/julien/.config/swaylock/lock.sh
+set $lock    ~/.config/swaylock/lock.sh
 # Historique du presse-papier : cliphist garde les entrées, rofi les présente.
 # Une entrée "Vider l'historique" en tête de liste appelle `cliphist wipe` —
 # logique dans un script séparé (clipboard.sh), les guillemets imbriqués d'un
 # sh -c à plusieurs niveaux devenaient illisibles pour ce seul ajout.
-set $clip    /home/julien/.config/sway/scripts/clipboard.sh
-set $osd     /home/julien/.config/sway/scripts/osd.sh
+set $clip    ~/.config/sway/scripts/clipboard.sh
+set $osd     ~/.config/sway/scripts/osd.sh
 
 # Menu d'alimentation, partagé entre $mod+Maj+E et le bouton d'alimentation.
 set $powermenu swaynag -t warning \
@@ -132,7 +132,7 @@ client.urgent           $red      $red      $base     $red       $red
 exec --no-startup-id sh -c "systemctl --user import-environment DISPLAY WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP; systemctl --user try-restart xdg-desktop-portal.service xdg-desktop-portal-wlr.service xdg-desktop-portal-gtk.service"
 
 # pkill d'abord : sans ça, chaque $mod+Maj+C empile une Waybar de plus.
-exec_always --no-startup-id "pkill -x waybar; /home/julien/.config/waybar/scripts/start.sh"
+exec_always --no-startup-id "pkill -x waybar; ~/.config/waybar/scripts/start.sh"
 exec --no-startup-id dunst
 
 # kanshi : profils d'affichage, appliqués au branchement d'un écran (cf.
@@ -191,7 +191,7 @@ exec --no-startup-id swayidle -w \
 # accordion.sh) restent en place, mais plus rien ne les démarre et le bouton a
 # été retiré de Waybar. Pour rallumer : décommenter la ligne ci-dessous et
 # remettre "custom/accordion" dans modules-right de waybar/config.jsonc.tmpl.
-# exec_always --no-startup-id "/home/julien/.config/waybar/scripts/accordion.sh sync"
+# exec_always --no-startup-id "~/.config/waybar/scripts/accordion.sh sync"
 
 # =============================================================================
 #  RACCOURCIS
@@ -213,18 +213,18 @@ bindsym $mod+o            exec ~/.config/waybar/scripts/display.sh cycle
 bindsym $mod+Shift+q      kill
 bindsym $mod+Shift+v      exec $clip
 bindsym $mod+Shift+x      exec $lock
-bindsym $mod+n            exec /home/julien/.config/waybar/scripts/nightmode.sh toggle
-bindsym $mod+Shift+n      exec /home/julien/.config/waybar/scripts/nightmode.sh cycle
+bindsym $mod+n            exec ~/.config/waybar/scripts/nightmode.sh toggle
+bindsym $mod+Shift+n      exec ~/.config/waybar/scripts/nightmode.sh cycle
 # Maj+Alt+N : allume le mode nuit, puis plus chaud à chaque appui, puis éteint.
-bindsym Mod1+Shift+n      exec /home/julien/.config/waybar/scripts/nightmode.sh cycle
+bindsym Mod1+Shift+n      exec ~/.config/waybar/scripts/nightmode.sh cycle
 # Ctrl+Win+N : thème clair <-> thème sombre (indépendant du mode nuit).
-bindsym $mod+Control+n    exec /home/julien/.config/waybar/scripts/theme.sh toggle
+bindsym $mod+Control+n    exec ~/.config/waybar/scripts/theme.sh toggle
 # Antisèches, en plein écran (voir la règle for_window plus bas). Même script
 # pour toutes : le document à afficher est passé en argument.
 # Une virgule non protégée sépare deux commandes dans la syntaxe sway : une
 # classe Alacritty `general,instance` tronquerait donc la commande avant -e.
 # Sous Wayland, la classe générale suffit : elle devient l'app_id ci-dessous.
-bindsym $mod+F1           exec alacritty --class cheatsheet -e /home/julien/.config/help.sh wm-cheatsheet.md
+bindsym $mod+F1           exec alacritty --class cheatsheet -e ~/.config/help.sh wm-cheatsheet.md
 
 ### Session ------------------------------------------------------------------
 bindsym $mod+Shift+c      reload
@@ -314,7 +314,7 @@ bindsym $mod+Shift+a      focus child
 # Range le bureau d'un coup : fenêtre active large à gauche, les autres
 # empilées en colonne étroite à droite. Geste ponctuel — sway retuile
 # normalement ensuite.
-bindsym $mod+m            exec /home/julien/.config/sway/scripts/master-layout.py
+bindsym $mod+m            exec ~/.config/sway/scripts/master-layout.py
 
 ### Scratchpad (fenêtre "tiroir") --------------------------------------------
 # PAS `minus` : en AZERTY fr-oss le keysym `minus` est sur la touche 6, donc
@@ -372,7 +372,7 @@ bindsym --locked XF86AudioPrev         exec playerctl previous
 # grimshot n'existe que sur Fedora, Debian et Raspberry Pi OS ne l'empaquettent
 # pas. Le script l'utilise s'il est présent, et retombe sur grim + slurp sinon.
 # Copie dans le presse-papier par défaut, Ctrl = enregistre dans ~/Images.
-set $shot /home/julien/.config/sway/scripts/screenshot.sh
+set $shot ~/.config/sway/scripts/screenshot.sh
 bindsym Print            exec $shot screen
 bindsym Shift+Print      exec $shot area
 bindsym $mod+Print       exec $shot active
@@ -382,7 +382,7 @@ bindsym Ctrl+Shift+Print exec $shot area save
 # Enregistrement vidéo, pendant de la capture d'image. Le MÊME raccourci démarre
 # et arrête : wf-recorder n'a pas de mode bascule, c'est le script qui tient
 # l'état.
-set $rec /home/julien/.config/sway/scripts/record.sh
+set $rec ~/.config/sway/scripts/record.sh
 bindsym $mod+Shift+Print      exec $rec screen
 bindsym $mod+Ctrl+Shift+Print exec $rec area
 

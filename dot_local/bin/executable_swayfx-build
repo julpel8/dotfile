@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+# swayfx-build — compile swayfx (sway avec coins ronds, ombres et flou) et
+# l'installe dans ~/.local/opt/swayfx. Rien dans le système, à part les paquets
+# de compilation (apt, donc sudo).
+#
+#   swayfx-build           installe les paquets manquants, puis compile
+#   swayfx-build --force   recompile même si cette version est déjà là
+#
+# `chezmoi apply` le lance tout seul sur Ubuntu x86_64 (script 70-swayfx),
+# puis pose l'entrée « SwayFX » de l'écran de connexion. La session lit ~/.config/swayfx/config.
+#
+# swayfx n'a pas de paquet pour Ubuntu 26.04 (le seul PPA s'arrête à 24.04).
+# On compile trois projets, installés dans le même dossier :
+#   wlroots  bibliothèque de base de sway. Celle d'Ubuntu ne convient pas :
+#            compilée avec -Bsymbolic-functions, elle garde son propre moteur
+#            de rendu au lieu de celui de scenefx, et swayfx plante (segfault
+#            dans wlr_scene_*). D'où le contrôle à la fin.
+#   scenefx  moteur de rendu à effets. Doit rester une bibliothèque partagée,
+#            pour la même raison.
+#   swayfx
+#
+# Testé sur Ubuntu 26.04 x86_64. Entre deux machines identiques (même Ubuntu,
+# même architecture), le dossier ~/.local/opt/swayfx se copie tel quel, sans
+# recompiler : `rsync -a ~/.local/opt/swayfx autre:.local/opt/`.
+#
+# Sources et journaux de compilation : ~/.cache/swayfx-build.
+
+set -euo pipefail
+
+WLROOTS=0.19.2
+SCENEFX=0.4.1
+SWAYFX=0.5.3
+
+PREFIX="${PREFIX:-$HOME/.local/opt/swayfx}"
+WORK="${WORK:-${XDG_CACHE_HOME:-$HOME/.cache}/swayfx-build}"
+
+# Paquets Ubuntu 26.04 relevés sur une compilation réussie (fichiers .pc
+# trouvés par meson, plus les outils).
+PKGS=(
+    meson ninja-build pkg-config gcc curl binutils scdoc hwdata bash-completion
+    wayland-protocols libwayland-dev libwayland-bin xwayland
+    libdrm-dev libgbm-dev libegl-dev libgles-dev libpixman-1-dev
+    libxkbcommon-dev libudev-dev libinput-dev libevdev-dev libseat-dev
+    libdisplay-info-dev liblcms2-dev libliftoff-dev libsystemd-dev
+    libjson-c-dev libpcre2-dev libcairo2-dev libpango1.0-dev
+    libgdk-pixbuf-2.0-dev
+    libxcb1-dev libxcb-composite0-dev libxcb-dri3-dev libxcb-errors-dev
+    libxcb-ewmh-dev libxcb-icccm4-dev libxcb-present-dev libxcb-render0-dev
+    libxcb-render-util0-dev libxcb-res0-dev libxcb-shm0-dev
+    libxcb-xfixes0-dev libxcb-xinput-dev
+)
+
+log() {
+    local level="$1"; shift
+    printf '%s [%-5s] %s\n' "$(date '+%H:%M:%S')" "$level" "$*" >&2
+}
+
+force=0
+[[ "${1:-}" == "--force" ]] && force=1
+
+if [[ $force == 0 && -x "$PREFIX/bin/sway" ]] &&
+   "$PREFIX/bin/sway" --version 2>/dev/null | grep -q "swayfx version $SWAYFX "; then
+    log OK "swayfx $SWAYFX déjà installé dans $PREFIX (--force pour recompiler)"
+    exit 0
+fi
+
+missing=()
+for p in "${PKGS[@]}"; do
+    dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q 'install ok installed' ||
+        missing+=("$p")
+done
+if (( ${#missing[@]} )); then
+    log INFO "paquets manquants : ${missing[*]}"
+    sudo apt-get install -y "${missing[@]}"
+fi
+
+mkdir -p "$WORK"
+cd "$WORK"
+
+# fetch <dossier> <url> : télécharge et décompresse, une seule fois.
+fetch() {
+    [[ -d "$1" ]] && return 0
+    log INFO "téléchargement de $1"
+    curl -fsSL "$2" | tar xz
+}
+fetch "wlroots-$WLROOTS" "https://gitlab.freedesktop.org/wlroots/wlroots/-/archive/$WLROOTS/wlroots-$WLROOTS.tar.gz"
+fetch "scenefx-$SCENEFX" "https://github.com/wlrfx/scenefx/archive/refs/tags/$SCENEFX.tar.gz"
+fetch "swayfx-$SWAYFX"   "https://github.com/WillPower3309/swayfx/archive/refs/tags/$SWAYFX.tar.gz"
+
+# Drapeaux d'un éventuel environnement de paquetage Debian : -Bsymbolic
+# casserait tout (cf. en-tête).
+unset CFLAGS LDFLAGS CPPFLAGS
+# scenefx et swayfx doivent trouver le wlroots compilé ici, pas celui d'Ubuntu.
+export PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig"
+
+# On repart d'un dossier vide : une ancienne version y laisserait ses
+# bibliothèques. Une session swayfx ouverte n'en souffre pas (les fichiers
+# qu'elle tient restent lisibles).
+rm -rf "$PREFIX"
+
+# build <dossier> [options meson…]
+build() {
+    local dir="$1"; shift
+    log INFO "compilation de $dir"
+    rm -rf "$dir/build"
+    if ! meson setup "$dir/build" "$dir" --prefix="$PREFIX" --libdir=lib \
+            --buildtype=release -Dwerror=false \
+            "-Dc_link_args=-Wl,-rpath,$PREFIX/lib" "$@" >"$dir/setup.log" 2>&1; then
+        tail -20 "$dir/setup.log" >&2
+        log ERR "configuration de $dir ratée (journal : $WORK/$dir/setup.log)"
+        exit 1
+    fi
+    if ! ninja -C "$dir/build" >"$dir/build.log" 2>&1; then
+        grep -E 'error|FAILED' "$dir/build.log" | head -20 >&2
+        log ERR "compilation de $dir ratée (journal : $WORK/$dir/build.log)"
+        exit 1
+    fi
+    ninja -C "$dir/build" install >/dev/null
+}
+
+build "wlroots-$WLROOTS" -Dexamples=false -Drenderers=gles2
+build "scenefx-$SCENEFX" -Dexamples=false
+build "swayfx-$SWAYFX"
+
+# Contrôles : swayfx charge bien nos deux bibliothèques, et notre wlroots
+# laisse scenefx remplacer ses fonctions de rendu (appels par la table de
+# liens, absents du wlroots d'Ubuntu). Sortie lue en entier avant grep -q :
+# derrière un tube, son arrêt au premier résultat ferait échouer pipefail.
+libs="$(ldd "$PREFIX/bin/sway")"
+for lib in libscenefx-0.4.so libwlroots-0.19.so; do
+    grep -q "$lib => $PREFIX/lib/" <<<"$libs" ||
+        { log ERR "$lib ne vient pas de $PREFIX/lib"; exit 1; }
+done
+relocs="$(readelf -rW "$PREFIX/lib/libwlroots-0.19.so")"
+grep -q 'JUMP_SLO.*wlr_scene_' <<<"$relocs" ||
+    { log ERR "wlroots compilé en -Bsymbolic : swayfx planterait"; exit 1; }
+
+log OK "$("$PREFIX/bin/sway" --version) installé dans $PREFIX"
+log INFO "entrée de l'écran de connexion : chezmoi apply (70-swayfx)"

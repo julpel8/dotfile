@@ -1,0 +1,11 @@
+# Defaults so this repo applies on its own. A [data] block in
+# ~/.config/chezmoi/chezmoi.toml overrides any of them.
+
+sway: true           # install sway, swayfx, fonts and session scripts
+sway_output: eDP-1   # main screen, as named by `swaymsg -t get_outputs`
+sway_scale: "1"      # its scale factor
+
+# JetBrains Mono Nerd Font, installed in ~/.local/share/fonts by the fonts
+# script. Changing the version here reinstalls it.
+fonts:
+  nerd_fonts: "v3.5.0"

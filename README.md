@@ -1,15 +1,44 @@
 # dotfile
 
-Public part of my config, managed by [chezmoi](https://www.chezmoi.io/).
-Sway desktop (swayfx), waybar, dunst, rofi, alacritty, swaylock, kanshi.
-Base16 palettes by [flavours](https://github.com/Misterio77/flavours):
-`dot_config/flavours/templates/julpel/` rewrites sway, dunst and swaylock.
-Zsh, bash and tmux shells.
+Sway (swayfx) desktop with waybar, dunst, rofi, alacritty, swaylock and
+kanshi. Base16 themes, light and dark. Zsh and tmux.
 
-Names follow chezmoi conventions: `dot_config/` becomes `~/.config/`,
-`executable_` makes the file executable, `.tmpl` marks a template. Templates
-read variables (`.desktop`, `.profile`…) set by the private config, so this
-repo does not apply on its own.
+## Install
 
-This repo is a submodule of a private repo that keeps secrets, VPN and
-services.
+```sh
+sh -c "$(curl -fsLS get.chezmoi.io)" -- init --apply julpel8/dotfile
+```
+
+Made for Ubuntu. Install scripts ask for sudo to add packages and build
+swayfx. Screen name and scale default to `eDP-1` and `1`; to change them, add
+to `~/.config/chezmoi/chezmoi.toml`:
+
+```toml
+[data]
+    sway_output = "eDP-1"
+    sway_scale = "1.5"
+```
+
+## Shortcuts
+
+`Win` is the Super key. `Win` + `F1` shows the full list.
+
+| Keys | Action |
+|---|---|
+| `Win` + `T` | Terminal |
+| `Win` + `Space` | App launcher |
+| `Win` + `Tab` | Search open windows |
+| `Win` + `Shift` + `Q` | Close window |
+| `Win` + `Shift` + `V` | Clipboard history |
+| `Win` + `Shift` + `X` | Lock screen |
+| `Win` + arrows or `H` `J` `K` `L` | Focus neighbour window |
+| `Win` + `Shift` + arrows | Move window |
+| `Win` + `F` | Fullscreen |
+| `Win` + `B` / `V` | Next window opens right / below |
+| `Win` + `W` / `S` / `E` | Tabs / stack / split |
+| `Win` + `M` | Main window left, others stacked right |
+| `Win` + `1`…`0` | Go to workspace |
+| `Win` + `Shift` + `1`…`0` | Send window to workspace |
+| `Print` | Screenshot to clipboard |
+| `Shift` + `Print` | Area screenshot to clipboard |
+| `Ctrl` + `Win` + `N` | Switch light / dark theme |
