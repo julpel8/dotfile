@@ -1,5 +1,5 @@
-# Scheme NUIT du bureau : Gruvbox dark, soft.
-# Pair de gruvbox-light-soft (source : dépôt base16, Dawid Kurek / morhetz).
+# DARK scheme of the desktop: Gruvbox dark, soft.
+# Pair of gruvbox-light-soft (source: base16 repo, Dawid Kurek / morhetz).
 scheme: "Gruvbox dark, soft"
 author: "Dawid Kurek, morhetz"
 base00: "32302f"

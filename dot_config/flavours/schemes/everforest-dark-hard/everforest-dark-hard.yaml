@@ -1,8 +1,8 @@
-# Scheme NUIT du bureau (palettes exactes de la session, extraites de
-# waybar/scripts/apply-theme.sh). Pair de everforest-light-medium.
+# DARK scheme of the desktop (exact palettes of the session, taken from
+# waybar/scripts/apply-theme.sh). Pair of everforest-light-medium.
 #
-# Note : deux valeurs se confondent volontiers (blanc = texte, vert = jaune,
-# gris = surcouche) : c'est la palette telle quelle, pas un lissage.
+# Note: some values are the same (white = text, green = yellow, grey =
+# overlay): that is the palette as is, not a smoothing.
 scheme: "Everforest Dark (Hard)"
 author: "Julien Pel"
 base00: "2D353B"

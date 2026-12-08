@@ -1,6 +1,6 @@
-# Copie de everforest-light-medium : fond gris-beige, accent vert menthe
-# (base0D, bordures et barre, vert fluo) au lieu du rose.
-scheme: "Everforest Menthe (clair)"
+# Copy of everforest-light-medium: grey-beige background, mint green accent
+# (base0D, borders and bar, bright green) instead of pink.
+scheme: "Everforest Mint (light)"
 author: "Julien Pel"
 base00: "E8E6DF"
 base01: "DFDDD5"

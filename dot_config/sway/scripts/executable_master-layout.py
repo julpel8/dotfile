@@ -1,40 +1,40 @@
 #!/usr/bin/env python3
-"""Range une fois l'espace de travail en « maître-pile » : la fenêtre active
-large à gauche, les autres empilées dans une colonne étroite à droite, toutes
-visibles.
+"""Tidies the workspace once as "master-stack": the active window
+wide on the left, the others stacked in a narrow column on the right, all
+visible.
 
     workspace (splith)
-    ├── fenêtre_active        ← gauche, largeur = WIDTH ppt
-    └── conteneur (splitv)   ← la pile, colonne droite étroite
-        ├── fenêtre_1
-        └── fenêtre_…
+    ├── active_window         ← left, width = WIDTH ppt
+    └── container (splitv)   ← the stack, narrow right column
+        ├── window_1
+        └── window_…
 
-Contrairement au daemon accordion.py (qui écoutait les événements et remettait
-l'arbre en forme sans arrêt), ce script agit UNE FOIS puis rend la main : sway
-retuile ensuite normalement. Pas de daemon, donc pas besoin de toucher à
+Unlike the accordion.py daemon (which listened to events and reshaped the
+tree all the time), this script acts ONCE then returns: sway tiles
+normally afterwards. No daemon, so no need to touch
 `focus_follows_mouse`.
 
-Usage : master-layout.py [largeur_en_ppt]   (défaut 62, borné à 20-85)
+Usage: master-layout.py [width_in_ppt]   (default 78, clamped to 20-90)
 
-Dépend de python3-i3ipc.
+Needs python3-i3ipc.
 """
 
 import sys
 
 from i3ipc import Connection
 
-DEFAULT_WIDTH = 78          # ppt de la maître ; la pile prend le reste
+DEFAULT_WIDTH = 78          # ppt of the master; the stack takes the rest
 MIN_WIDTH, MAX_WIDTH = 20, 90
 
-# Workspace tampon, le temps de vider et reconstruire à plat. Nom improbable pour
-# ne heurter aucun bureau réel ; sway détruit un workspace vide tout seul.
+# Buffer workspace, while emptying and rebuilding flat. Unlikely name so it
+# hits no real workspace; sway destroys an empty workspace by itself.
 TEMP_WS = "__master_tmp"
 
 
 def leaves_of(node):
-    """Feuilles-fenêtres tuilées sous `node` (ignore le flottant)."""
+    """Tiled leaf windows under `node` (skips floating)."""
     out = []
-    for child in node.nodes:            # .nodes = tuilé ; .floating_nodes = flottant
+    for child in node.nodes:            # .nodes = tiled; .floating_nodes = floating
         if child.nodes:
             out.extend(leaves_of(child))
         else:
@@ -43,11 +43,11 @@ def leaves_of(node):
 
 
 def is_canonical(ws, master_id, stack_ids):
-    """L'arbre a-t-il déjà la forme voulue, à la place du maître près ?"""
+    """Does the tree already have the wanted shape, apart from which window is master?"""
     if ws.layout != "splith" or len(ws.nodes) != 2:
         return False
     left, right = ws.nodes
-    if left.nodes:                      # la maître doit être une feuille, à gauche
+    if left.nodes:                      # the master must be a leaf, on the left
         return False
     right_ids = [l.id for l in leaves_of(right)] if right.nodes else [right.id]
     if set(right_ids) | {left.id} != set(stack_ids) | {master_id}:
@@ -72,14 +72,14 @@ def main():
     i3 = Connection()
     tree = i3.get_tree()
     foc = tree.find_focused()
-    if not foc or foc.nodes:            # rien de focalisé, ou un conteneur
+    if not foc or foc.nodes:            # nothing focused, or a container
         return
     ws = foc.workspace()
     if not ws:
         return
 
     leaves = leaves_of(ws)
-    if len(leaves) < 2:                 # une seule fenêtre : rien à ranger
+    if len(leaves) < 2:                 # a single window: nothing to tidy
         return
     if any(getattr(l, "fullscreen_mode", 0) == 1 for l in leaves):
         return
@@ -87,16 +87,16 @@ def main():
     master_id = foc.id
     stack_ids = [l.id for l in leaves if l.id != master_id]
 
-    # Chemin rapide : la forme est déjà bonne, seule la fenêtre maître change.
-    # `swap` échange position ET géométrie : la fenêtre promue arrive dans le
-    # grand créneau mais avec SA taille de vignette, et la pile hérite de la
-    # largeur de l'ancienne maître. On relit donc la largeur AVANT l'échange et
-    # on la réimpose après — c'est bien la largeur mesurée, pas la valeur par
-    # défaut, sinon un réglage manuel serait écrasé à chaque promotion.
+    # Fast path: the shape is already right, only the master window changes.
+    # `swap` exchanges position AND geometry: the promoted window lands in the
+    # big slot but with ITS thumbnail size, and the stack inherits the width
+    # of the old master. So we read the width BEFORE the swap and set it again
+    # after. It is the measured width, not the default, otherwise a manual
+    # setting would be overwritten at each promotion.
     if is_canonical(ws, master_id, stack_ids):
         current_master = ws.nodes[0]
         if current_master.id == master_id:
-            return                      # déjà en place, rien à faire
+            return                      # already in place, nothing to do
         ppt = width_arg()
         if ws.rect.width > 0:
             measured = round(100 * current_master.rect.width / ws.rect.width)
@@ -109,36 +109,37 @@ def main():
         )
         return
 
-    # Reconstruction complète. On NE PEUT PAS aplatir en place : `move ... to
-    # workspace current` insère au niveau du conteneur focalisé (souvent profond),
-    # et sway ne résorbe pas les conteneurs à enfant unique laissés derrière — ils
-    # s'empilent et l'arbre enfle. La parade : vider entièrement le workspace vers
-    # un ws temporaire (ce qui résorbe TOUT l'échafaudage) puis rapatrier à plat.
-    order = [master_id] + stack_ids     # maître en premier => la plus à gauche
+    # Full rebuild. We CANNOT flatten in place: `move ... to workspace
+    # current` inserts at the level of the focused container (often deep),
+    # and sway does not collapse the single-child containers left behind:
+    # they pile up and the tree swells. The way out: empty the whole workspace
+    # into a temporary one (which collapses ALL the scaffolding), then bring
+    # windows back flat.
+    order = [master_id] + stack_ids     # master first => leftmost
     cmds = []
     for wid in order:
         cmds.append(f"[con_id={wid}] move container to workspace {TEMP_WS}")
-    # Le workspace lui-même peut être en `splitv` (colonnes empilées) : sans le
-    # remettre en `splith`, la pile se retrouve AU-DESSUS de la maître au lieu
-    # d'être À CÔTÉ. On le fait MAINTENANT, pendant qu'il est vide : `layout`
-    # n'accepte pas de critère et agit sur le parent de la fenêtre focalisée —
-    # appliqué plus tard, il emballerait les fenêtres dans un conteneur de plus
-    # au lieu de changer le workspace. Sur un workspace vide et focalisé, il
-    # vise le workspace lui-même.
+    # The workspace itself may be `splitv` (stacked columns): without setting
+    # it back to `splith`, the stack ends up ABOVE the master instead of
+    # BESIDE it. We do it NOW, while it is empty: `layout` takes no criteria
+    # and acts on the parent of the focused window. Applied later, it would
+    # wrap the windows in one more container instead of changing the
+    # workspace. On an empty, focused workspace, it targets the workspace
+    # itself.
     cmds.append(f"workspace --no-auto-back-and-forth {ws.name}")
     cmds.append("layout splith")
     for wid in order:
         cmds.append(f"[con_id={wid}] move container to workspace {ws.name}")
-    # Emballer la pile dans un conteneur vertical : marque sur la 1re, scinde,
-    # glisse les autres à côté de la marque.
+    # Wrap the stack in a vertical container: mark the first, split, slide
+    # the others next to the mark.
     s0 = stack_ids[0]
     cmds.append(f"[con_id={s0}] mark --add _master_anchor")
     cmds.append(f"[con_id={s0}] splitv")
     for sid in stack_ids[1:]:
         cmds.append(f"[con_id={sid}] move container to mark _master_anchor")
     cmds.append(f"[con_id={s0}] unmark _master_anchor")
-    # Largeur voulue, puis focus rendu à la maître (rebascule aussi la vue sur le
-    # bon workspace après le détour par le ws temporaire).
+    # Wanted width, then focus back to the master (also switches the view
+    # back to the right workspace after the detour through the temporary one).
     cmds.append(f"[con_id={master_id}] resize set width {width_arg()} ppt")
     cmds.append(f"[con_id={master_id}] focus")
 

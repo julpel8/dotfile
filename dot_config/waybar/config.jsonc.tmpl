@@ -1,57 +1,57 @@
-// Waybar — barre de statut de la session sway.
-// Fichier géré par chezmoi : éditer la source via
-// `chezmoi edit ~/.config/waybar/config.jsonc` puis `chezmoi apply`.
+// Waybar: status bar of the sway session.
+// Managed by chezmoi: edit the source with
+// `chezmoi edit ~/.config/waybar/config.jsonc`, then `chezmoi apply`.
 //
-// Le module batterie n'est posé que sur une machine qui en a une : sur un rpi5
-// il afficherait une erreur permanente.
+// The battery module is only set on a machine that has one: on a Raspberry
+// Pi it would show a permanent error. Tooltips follow the session language.
 {{- $laptop := stat "/sys/class/power_supply/BAT0" }}
+{{- $fr := hasPrefix "fr" (env "LANG") }}
 {
     "layer": "top",
     "position": "top",
-    // Hauteur suivie sur la taille de police : à 16 px, 30 rognait les
-    // jambages et les icônes.
+    // Height follows the font size: at 16 px, 30 clipped descenders and
+    // icons.
     "height": 36,
     "spacing": 2,
-    // Barre en îlots (cf. style.css) : décollée des bords de l'écran, alignée
-    // sur l'écart des fenêtres de sway (gaps inner 8 + outer 2 = 10 px).
+    // Bar in islands (see style.css): away from the screen edges, matching
+    // the sway window gap (gaps inner 8 + outer 2 = 10 px).
     "margin-top": 8,
     "margin-left": 10,
     "margin-right": 10,
 
-    // Barre compacte : chaque module de droite est réduit à son icône suivie de
-    // sa valeur, sans le mot qui la doublait (« Vol », « CPU », « RAM »,
-    // « Bat »). Ce que le libellé disait est repris dans le tooltip.
+    // Compact bar: each right module is cut down to its icon and its value,
+    // without the word that repeated it ("Vol", "CPU", "RAM", "Bat").
+    // What the label said is in the tooltip.
     //
-    // Les icônes sont écrites en échappement JSON \uXXXX, JAMAIS en glyphe
-    // collé : un glyphe d'icône est invisible dans la plupart des éditeurs, et
-    // la moindre réécriture d'une de ces lignes le supprime sans qu'on le
-    // voie. C'est ce qui était arrivé — les tableaux `format-icons` étaient
-    // devenus des chaînes vides.
+    // Icons are written as JSON \uXXXX escapes, NEVER as pasted glyphs: an
+    // icon glyph is invisible in most editors, and the smallest rewrite of
+    // one of these lines deletes it unseen. That is what happened: the
+    // `format-icons` arrays had become empty strings.
     //
-    // Les icônes viennent maintenant de JetBrainsMono Nerd Font, qui embarque
-    // Font Awesome mais à SES propres points de code : `fa-memory` y est en
-    // U+EFC5 et non en U+F538. Vérifier tout ajout avant de le committer :
+    // Icons now come from JetBrainsMono Nerd Font, which ships Font Awesome
+    // but at ITS OWN code points: `fa-memory` is at U+EFC5, not U+F538.
+    // Check any addition before committing it:
     //     fc-list ":charset=efc5" file | grep JetBrainsMonoNerdFont
 
-    // La zone de notification est passée à droite de l'horloge : les icônes
-    // d'applications y forment un groupe distinct, en bout de barre, au lieu de
-    // s'intercaler entre les indicateurs système.
+    // The tray moved to the right of the clock: app icons form a separate
+    // group at the end of the bar, instead of sitting between the system
+    // indicators.
     "modules-left":   ["sway/workspaces", "custom/wsname", "sway/mode"],
-    // Bloc central vide : le titre de fenêtre a été retiré. Sway le met déjà
-    // dans la barre de titre de chaque conteneur.
+    // Empty centre block: the window title was removed. Sway already puts it
+    // in the title bar of each container.
     "modules-center": [],
     "modules-right":  ["custom/display", "custom/claude", "custom/menu", "custom/variant", "custom/nightmode", "custom/tailscale", "custom/protonvpn", "custom/ssh", "pulseaudio", "network", "custom/publicip", "cpu", "memory", {{ if $laptop }}"battery", {{ end }}"bluetooth", "tray", "custom/clock"],
 
-    // Menu « … » : thème, mode nuit, veille et (portable) alimentation, rangés
-    // dans un menu rofi au lieu d'une icône chacun (scripts/menu.sh). L'œil
-    // orange apparaît à côté quand la veille est bloquée : état à remarquer.
-    // La veille ne passe plus par le module natif idle_inhibitor, qu'un script
-    // ne peut pas piloter : scripts/idle.sh arrête et relance swayidle. Le
-    // blocage survit donc au rechargement de la barre (SIGUSR2 du mode nuit).
-    // Adresse IP publique avec le drapeau du pays de sortie ; au survol, IPv4
-    // et IPv6 avec pays, ville et fournisseur (scripts/publicip.sh, source
-    // geojs, une requête par minute). Signal 17 : tailscale.sh le
-    // rafraîchit quand la sortie change.
+    // "…" menu: theme, idle and (laptop) power, kept in a rofi menu instead
+    // of one icon each (scripts/menu.sh). The orange eye shows next to it
+    // when idle is blocked: a state to notice.
+    // Idle no longer uses the native idle_inhibitor module, which a script
+    // cannot drive: scripts/idle.sh stops and restarts swayidle. Blocking so
+    // survives a bar reload (SIGUSR2 from night mode).
+    // Public IP address with the flag of the exit country; on hover, IPv4
+    // and IPv6 with country, city and provider (scripts/publicip.sh, geojs
+    // source, one request per minute). Signal 17: tailscale.sh refreshes it
+    // when the exit changes.
     "custom/publicip": {
         "exec": "{{ .chezmoi.homeDir }}/.config/waybar/scripts/publicip.sh status",
         "return-type": "json",
@@ -60,9 +60,9 @@
         "on-click": "{{ .chezmoi.homeDir }}/.config/waybar/scripts/publicip.sh refresh"
     },
 
-    // Bouton Claude : ouvre un terminal avec /bilan (sessions Claude
-    // récentes, d'après le journal ~/notes/journal-claude écrit par les
-    // crochets de ~/.claude/settings.json). Survol : sessions des 24 h.
+    // Claude button: opens a terminal with /bilan (recent Claude sessions,
+    // from the log ~/notes/journal-claude written by the hooks of
+    // ~/.claude/settings.json). Hover: sessions of the last 24 h.
     "custom/claude": {
         "exec": "{{ .chezmoi.homeDir }}/.config/waybar/scripts/claude.sh status",
         "return-type": "json",
@@ -78,9 +78,9 @@
         "on-click": "{{ .chezmoi.homeDir }}/.config/waybar/scripts/menu.sh open"
     },
 
-    // Thème jour/nuit : soleil = thème clair, lune = thème sombre. Le clic
-    // passe de l'un à l'autre (comme Maj+Alt+T). Le choix des deux thèmes
-    // est dans le menu « … ». Indépendant de la protection des yeux.
+    // Light/dark theme: sun = light theme, moon = dark theme. A click
+    // switches from one to the other (like Ctrl+Win+N). Picking the two
+    // themes is in the "…" menu. Independent of eye protection.
     "custom/variant": {
         "exec": "{{ .chezmoi.homeDir }}/.config/waybar/scripts/theme.sh variant-status",
         "return-type": "json",
@@ -89,9 +89,9 @@
         "on-click": "{{ .chezmoi.homeDir }}/.config/waybar/scripts/theme.sh toggle"
     },
 
-    // Protection des yeux : filtre de lumière bleue par wlsunset. Clic :
-    // allumer ou éteindre. Clic droit, comme Maj+Alt+N : plus chaud, puis
-    // éteint. Ne change pas le thème.
+    // Eye protection: blue light filter with wlsunset. Click: on or off.
+    // Right click, like Shift+Alt+N: warmer, then off. Does not change the
+    // theme.
     "custom/nightmode": {
         "exec": "{{ .chezmoi.homeDir }}/.config/waybar/scripts/nightmode.sh status",
         "return-type": "json",
@@ -101,9 +101,9 @@
         "on-click-right": "{{ .chezmoi.homeDir }}/.config/waybar/scripts/nightmode.sh cycle"
     },
 
-    // Choix de l'écran quand un second est branché : les deux, l'interne seul
-    // ou l'externe seul. Masqué avec un seul écran (texte vide). Signal 15 :
-    // le script rafraîchit l'icône juste après la bascule.
+    // Screen choice when a second one is plugged in: both, internal only or
+    // external only. Hidden with one screen (empty text). Signal 15: the
+    // script refreshes the icon right after the switch.
     "custom/display": {
         "exec": "{{ .chezmoi.homeDir }}/.config/waybar/scripts/display.sh status",
         "return-type": "json",
@@ -113,9 +113,9 @@
         "on-click-right": "{{ .chezmoi.homeDir }}/.config/waybar/scripts/display.sh pick"
     },
 
-    // Mode accordéon (tuilage maître-pile). L'état on/off est la présence du
-    // daemon accordion.py ; le clic bascule et le script rafraîchit la barre par
-    // le signal 13.
+    // Accordion mode (master-stack tiling). The on/off state is the
+    // accordion.py daemon running; a click toggles and the script refreshes
+    // the bar through signal 13.
     "custom/accordion": {
         "exec": "{{ .chezmoi.homeDir }}/.config/waybar/scripts/accordion.sh status",
         "return-type": "json",
@@ -124,16 +124,16 @@
         "on-click": "{{ .chezmoi.homeDir }}/.config/waybar/scripts/accordion.sh toggle"
     },
 
-    // Les deux modules VPN. `signal` permet au script de rafraîchir la barre
-    // immédiatement après une bascule, sans attendre le prochain `interval`.
+    // The two VPN modules. `signal` lets the script refresh the bar right
+    // after a switch, without waiting for the next `interval`.
     "custom/tailscale": {
         "exec": "{{ .chezmoi.homeDir }}/.config/waybar/scripts/tailscale.sh status",
         "return-type": "json",
         "interval": 10,
         "signal": 8,
         "on-click": "{{ .chezmoi.homeDir }}/.config/waybar/scripts/tailscale.sh toggle",
-        // Clic droit : menu rofi pour choisir la sortie (exit node) ; la console
-        // d'administration web est la dernière ligne du menu.
+        // Right click: rofi menu to choose the exit node; the web admin
+        // console is the last row of the menu.
         "on-click-right": "{{ .chezmoi.homeDir }}/.config/waybar/scripts/tailscale.sh menu"
     },
 
@@ -142,15 +142,15 @@
         "return-type": "json",
         "interval": 10,
         "signal": 9,
-        // Clic : WireGuard (un tunnel, coupe-circuit) marche/arrêt.
+        // Click: WireGuard (one tunnel, kill switch) on/off.
         "on-click": "{{ .chezmoi.homeDir }}/.config/waybar/scripts/protonvpn.sh toggle",
-        // Clic droit : application Proton VPN.
+        // Right click: Proton VPN app.
         "on-click-right": "{{ .chezmoi.homeDir }}/.config/waybar/scripts/protonvpn.sh open"
     },
 
-    // Serveur SSH : nombre de connexions entrantes, avec bascule.
-    // Clic : réactive sshd (seulement s'il est arrêté).
-    // Double clic : arrête sshd et coupe les connexions déjà ouvertes.
+    // SSH server: number of incoming connections, with switch.
+    // Click: starts sshd again (only if it is stopped).
+    // Double click: stops sshd and cuts connections already open.
     "custom/ssh": {
         "exec": "{{ .chezmoi.homeDir }}/.config/waybar/scripts/ssh.sh status",
         "return-type": "json",
@@ -170,9 +170,9 @@
         "format": " {}"
     },
 
-    // Crayon collé aux bureaux. Clic : saisie rofi « numéro:nom » pour
-    // renommer le bureau ouvert (le numéro reste pour les raccourcis). Nom
-    // limité à 10 caractères. Le survol montre le nom actuel.
+    // Pencil next to the workspaces. Click: rofi input "number:name" to
+    // rename the open workspace (the number stays for shortcuts). Name
+    // limited to 10 characters. Hover shows the current name.
     "custom/wsname": {
         "exec": "{{ .chezmoi.homeDir }}/.config/waybar/scripts/wsname.sh follow",
         "return-type": "json",
@@ -185,64 +185,62 @@
         "spacing": 6
     },
 
-    // Bluetooth : module natif, a gauche de l'horloge, en remplacement de
-    // l'icone de blueman dans la zone de notification. Celle-ci changeait de
-    // place au gre des applications qui peuplent le tray ; ici l'icone est
-    // fixe, et REDUITE AU SEUL GLYPHE dans tous les etats — aucun nom
-    // d'appareil, aucun compteur qui ferait varier la largeur et glisser ses
-    // voisins. Ce que l'icone ne dit pas est dans le tooltip, la couleur
-    // distinguant les trois etats (voir la feuille de style).
+    // Bluetooth: native module, left of the clock, replacing the blueman
+    // icon in the tray. That one moved around with the apps filling the
+    // tray; here the icon is fixed, and CUT DOWN TO THE GLYPH ALONE in every
+    // state: no device name, no counter that would change the width and
+    // slide its neighbours. What the icon does not say is in the tooltip,
+    // colour telling the three states apart (see the style sheet).
     //
-    // U+F293 est le seul glyphe bluetooth couvert par la Nerd Font : il n'y a
-    // pas de variante barree pour l'etat eteint, c'est la couleur qui la porte.
+    // U+F293 is the only bluetooth glyph covered by the Nerd Font: there is
+    // no crossed-out variant for the off state, colour carries it.
     "bluetooth": {
         "format": "\uf293",
         "format-disabled": "\uf293",
         "format-off": "\uf293",
         "format-connected": "\uf293",
-        "tooltip-format": "Bluetooth {status}\nClic : ouvrir blueman",
-        "tooltip-format-disabled": "Bluetooth desactive\nClic : ouvrir blueman",
-        "tooltip-format-connected": "Bluetooth — {num_connections} appareil(s)\n{device_enumerate}\nClic : ouvrir blueman",
+        "tooltip-format": "Bluetooth {status}\n{{ if $fr }}Clic : ouvrir blueman{{ else }}Click: open blueman{{ end }}",
+        "tooltip-format-disabled": "{{ if $fr }}Bluetooth désactivé\nClic : ouvrir blueman{{ else }}Bluetooth off\nClick: open blueman{{ end }}",
+        "tooltip-format-connected": "Bluetooth, {num_connections} {{ if $fr }}appareil(s){{ else }}device(s){{ end }}\n{device_enumerate}\n{{ if $fr }}Clic : ouvrir blueman{{ else }}Click: open blueman{{ end }}",
         "tooltip-format-enumerate-connected": "{device_alias}",
-        "tooltip-format-enumerate-connected-battery": "{device_alias} — {device_battery_percentage}%",
+        "tooltip-format-enumerate-connected-battery": "{device_alias}, {device_battery_percentage}%",
         "on-click": "blueman-manager"
     },
 
-    // Les valeurs chiffrées gardent leur largeur naturelle : « 5% » colle à son
-    // icône. Le remplissage à 3 caractères (`{x:>3}`) laissait un trou entre
-    // l'icône et le chiffre. La largeur fixe, qui empêche les voisins de
-    // glisser quand « 28% » devient « 4% », est posée par `min-width` dans
-    // style.css.
+    // Numbers keep their natural width: "5%" sticks to its icon. Padding
+    // to 3 characters (`{x:>3}`) left a gap between icon and number. The
+    // fixed width, which keeps neighbours from sliding when "28%" becomes
+    // "4%", is set by `min-width` in style.css.
     //
-    // Deux espaces après l'icône : dans la Nerd Font sans « Mono », les icônes
-    // larges (wifi, mémoire, batterie) débordent sur l'espace qui suit et
-    // collaient au texte. Le volume, icône étroite, garde un seul espace.
+    // Two spaces after the icon: in the Nerd Font without "Mono", wide icons
+    // (wifi, memory, battery) overflow onto the following space and touched
+    // the text. Volume, a narrow icon, keeps one space.
     "pulseaudio": {
         "format": "{icon} {volume}%",
         "format-muted": "\uf026",
         "format-icons": { "default": ["\uf026", "\uf027", "\uf028"] },
         "scroll-step": 5,
         "on-click": "pavucontrol",
-        "tooltip-format": "Volume : {volume}% — {desc}"
+        "tooltip-format": "Volume{{ if $fr }} :{{ else }}:{{ end }} {volume}%, {desc}"
     },
 
-    // Module réseau unique : il remplace AUSSI l'icône de nm-applet, qui
-    // faisait doublon dans la zone de notification. nm-applet n'est donc plus
-    // lancé par la config sway ; son sélecteur de Wi-Fi est remplacé ici par
-    // nmtui, lancé au clic dans un terminal flottant.
+    // A single network module: it ALSO replaces the nm-applet icon, which
+    // was a duplicate in the tray. So nm-applet is no longer started by the
+    // sway config; its Wi-Fi picker is replaced here by nmtui, started on
+    // click in a floating terminal.
     //
-    // Seuls des points de code réellement couverts par la Nerd Font sont
-    // employés, ici comme ailleurs. (U+F6FF, utilisé autrefois, n'y est PAS :
-    // il tombait sur Jomolhari.) Hors ligne : l'icône d'alerte, en rouge par la
-    // feuille de style, se passe du mot.
+    // Only code points really covered by the Nerd Font are used, here as
+    // elsewhere. (U+F6FF, used before, is NOT there: it fell on Jomolhari.)
+    // Offline: the warning icon, red through the style sheet, needs no
+    // word.
     "network": {
         "format-wifi": "\uf1eb  {essid}",
         "format-ethernet": "\uf0e8  {ipaddr}",
         "format-linked": "\uf0e8  {ifname}",
         "format-disconnected": "\uf071",
-        "tooltip-format-wifi": "{essid} — signal {signalStrength}%\n{ifname} : {ipaddr}/{cidr}\nClic : changer de réseau\nClic droit : éditeur de connexions",
-        "tooltip-format-ethernet": "{ifname} : {ipaddr}/{cidr}",
-        "tooltip-format-disconnected": "Aucune connexion\nClic : choisir un réseau",
+        "tooltip-format-wifi": "{essid}, signal {signalStrength}%\n{ifname}: {ipaddr}/{cidr}\n{{ if $fr }}Clic : changer de réseau\nClic droit : éditeur de connexions{{ else }}Click: change network\nRight click: connection editor{{ end }}",
+        "tooltip-format-ethernet": "{ifname}: {ipaddr}/{cidr}",
+        "tooltip-format-disconnected": "{{ if $fr }}Aucune connexion\nClic : choisir un réseau{{ else }}No connection\nClick: choose a network{{ end }}",
         "on-click": "alacritty --class nmtui,nmtui -e nmtui-connect",
         "on-click-right": "nm-connection-editor"
     },
@@ -250,20 +248,20 @@
     "cpu": {
         "format": "\uf2db  {usage}%",
         "interval": 3,
-        "tooltip-format": "Charge processeur : {usage}%"
+        "tooltip-format": "{{ if $fr }}Charge processeur :{{ else }}CPU load:{{ end }} {usage}%"
     },
 
     "memory": {
         "format": "\uefc5  {percentage}%",
         "interval": 3,
-        "tooltip-format": "Mémoire vive : {used:0.1f} Go utilisés sur {total:0.1f} Go"
+        "tooltip-format": "{{ if $fr }}Mémoire vive : {used:0.1f} Go utilisés sur {total:0.1f} Go{{ else }}Memory: {used:0.1f} GB used of {total:0.1f} GB{{ end }}"
     },
 {{ if $laptop }}
-    // {power} : watts tirés (décharge) ou reçus (charge). La batterie n'a pas
-    // de power_now : waybar le calcule par courant × tension.
-    // "adapter" : seul AC compte comme chargeur. Sinon un port USB-C qui
-    // alimente un appareil (online=1) fait croire à waybar que le portable
-    // est branché, et il affiche la prise sans les watts.
+    // {power}: watts drawn (discharging) or received (charging). The battery
+    // has no power_now: waybar computes it as current × voltage.
+    // "adapter": only AC counts as charger. Otherwise a USB-C port powering
+    // a device (online=1) makes waybar think the laptop is plugged in, and
+    // it shows the plug without the watts.
     "battery": {
         "bat": "BAT0",
         "adapter": "AC",
@@ -273,11 +271,11 @@
         "format-charging": "\uf0e7  {capacity}%  +{power:.1f} W",
         "format-plugged": "\uf1e6  {capacity}%",
         "format-icons": ["\uf244", "\uf243", "\uf242", "\uf241", "\uf240"],
-        "tooltip-format": "Batterie : {capacity}% — {timeTo}"
+        "tooltip-format": "{{ if $fr }}Batterie :{{ else }}Battery:{{ end }} {capacity}%, {timeTo}"
     },
 {{ end }}
-    // Double clic : ouvre l'agenda de Thunderbird (option `-calendar`). Si
-    // Thunderbird tourne déjà, il ouvre l'onglet agenda dans la fenêtre ouverte.
+    // Double click: opens the Thunderbird calendar (`-calendar` option). If
+    // Thunderbird already runs, it opens the calendar tab in the open window.
     "custom/clock": {
         "exec": "{{ .chezmoi.homeDir }}/.config/waybar/scripts/clock.sh",
         "return-type": "json",

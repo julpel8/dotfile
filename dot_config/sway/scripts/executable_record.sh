@@ -1,35 +1,38 @@
 #!/usr/bin/env bash
-# Capture vidéo de l'écran ou d'une zone, par wf-recorder.
+# Video capture of the screen or an area, with wf-recorder.
 #
-# Pendant de screenshot.sh pour l'image animée. Un seul raccourci sert à
-# démarrer ET à arrêter : wf-recorder n'a pas de mode « toggle », c'est ce
-# script qui tient l'état — la présence du processus suffit, on n'a donc pas de
-# fichier de verrou à nettoyer après un plantage.
+# Counterpart of screenshot.sh for moving pictures. One shortcut starts AND
+# stops: wf-recorder has no toggle mode, so this script keeps the state. The
+# running process is enough, so there is no lock file to clean after a
+# crash.
 #
-# L'arrêt passe par SIGINT et NON par SIGKILL : wf-recorder doit finaliser le
-# conteneur MP4 (écriture de l'index) sinon le fichier est illisible.
+# Stopping uses SIGINT and NOT SIGKILL: wf-recorder must finalise the MP4
+# container (write the index), otherwise the file is unreadable.
 #
-# Usage :  record.sh {screen|area}   — relancer avec n'importe quel argument
-#                                      arrête l'enregistrement en cours.
+# Usage:  record.sh {screen|area}   running it again with any argument
+#                                   stops the current recording.
 
 set -uo pipefail
 
+t() { case ${LANG:-} in fr*) printf %s "$1" ;; *) printf %s "$2" ;; esac; }  # t FRENCH ENGLISH
+
 mode="${1:-screen}"
 
-DEST_DIR="${XDG_VIDEOS_DIR:-$HOME/Vidéos}"
-[ -d "$DEST_DIR" ] || DEST_DIR="${XDG_PICTURES_DIR:-$HOME/Images}"
+# Videos folder of the session language (~/Vidéos in French, ~/Videos in English).
+DEST_DIR="${XDG_VIDEOS_DIR:-$(xdg-user-dir VIDEOS 2>/dev/null)}"
+[ -d "$DEST_DIR" ] || DEST_DIR="${XDG_PICTURES_DIR:-$(xdg-user-dir PICTURES 2>/dev/null)}"
 [ -d "$DEST_DIR" ] || DEST_DIR="$HOME"
 
-notify() { command -v notify-send >/dev/null 2>&1 && notify-send -a "Enregistrement" "$@"; }
+notify() { command -v notify-send >/dev/null 2>&1 && notify-send -a recorder "$(t 'Enregistrement' 'Recording')" "$@"; }
 
 if pgrep -x wf-recorder >/dev/null 2>&1; then
     pkill -INT -x wf-recorder
-    notify "Enregistrement" "Arrêté — fichier enregistré dans $DEST_DIR"
+    notify "$(t 'Arrêté, fichier enregistré dans' 'Stopped, file saved in') $DEST_DIR"
     exit 0
 fi
 
 if ! command -v wf-recorder >/dev/null 2>&1; then
-    notify "Enregistrement" "wf-recorder n'est pas installé"
+    notify "$(t "wf-recorder n'est pas installé" 'wf-recorder is not installed')"
     exit 1
 fi
 
@@ -37,7 +40,7 @@ DEST="$DEST_DIR/capture-$(date +%F_%H-%M-%S).mp4"
 
 geom=""
 if [ "$mode" = "area" ]; then
-    geom=$(slurp 2>/dev/null) || exit 0   # Échap pendant la sélection
+    geom=$(slurp 2>/dev/null) || exit 0   # Esc during selection
 fi
 
 if [ -n "$geom" ]; then
@@ -46,11 +49,11 @@ else
     wf-recorder -f "$DEST" >/dev/null 2>&1 &
 fi
 
-# Laisser wf-recorder démarrer avant d'annoncer : s'il échoue (sortie occupée,
-# encodeur absent), il meurt dans la seconde et la notification serait fausse.
+# Let wf-recorder start before announcing: if it fails (output busy, no
+# encoder), it dies within a second and the notification would be wrong.
 sleep 1
 if pgrep -x wf-recorder >/dev/null 2>&1; then
-    notify "Enregistrement" "En cours — même raccourci pour arrêter"
+    notify "$(t 'En cours, même raccourci pour arrêter' 'Recording, same shortcut to stop')"
 else
-    notify "Enregistrement" "Échec du démarrage de wf-recorder"
+    notify "$(t 'Échec du démarrage de wf-recorder' 'wf-recorder failed to start')"
 fi

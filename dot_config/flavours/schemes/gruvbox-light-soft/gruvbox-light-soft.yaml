@@ -1,14 +1,14 @@
-# Scheme JOUR du bureau : Gruvbox light, soft.
-# Source : dépôt base16 (Dawid Kurek / morhetz), recopié ici pour former la
-# paire jour/nuit que lit palette.sh.
+# LIGHT scheme of the desktop: Gruvbox light, soft.
+# Source: base16 repo (Dawid Kurek / morhetz), copied here to form the
+# light/dark pair palette.sh reads by default.
 #
-# Mapping des emplacements base16 aux rôles de la session :
-#   base00 fond        base08 rouge     base09 orange
-#   base01 manteau     base0A jaune     base0B vert (accent)
-#   base02 surface0    base0C cyan      base0D bleu
-#   base03 surface1    base0E violet    base0F brun
-#   base04 surcouche   base06 blanc
-#   base05 texte       base07 blanc vif
+# Mapping of base16 slots to session roles:
+#   base00 background  base08 red       base09 orange
+#   base01 mantle      base0A yellow    base0B green (accent)
+#   base02 surface0    base0C cyan      base0D blue
+#   base03 surface1    base0E purple    base0F brown
+#   base04 overlay     base06 white
+#   base05 text        base07 bright white
 scheme: "Gruvbox light, soft"
 author: "Dawid Kurek, morhetz"
 base00: "f2e5bc"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Initialise la palette avant que Waybar ne lise sa feuille de style, et
-# relance le filtre de lumiere bleue s il etait actif.
+# Sets up the palette before Waybar reads its style sheet, and restarts the
+# blue light filter if it was on.
 
 set -uo pipefail
 

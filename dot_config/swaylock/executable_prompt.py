@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Fabrique le fond d'écran de swaylock : « Mot de passe : » au-dessus de l'anneau.
+"""Builds the swaylock background: "Password:" above the ring.
 
-swaylock 1.8 ne sait afficher aucun texte tant qu'aucune touche n'est frappée :
-il n'existe pas d'option pour une invite au repos. On la peint donc dans
-l'image de fond, une par sortie, aux dimensions exactes de celle-ci.
+swaylock 1.8 cannot show any text until a key is pressed: there is no option
+for a prompt at rest. So we paint it into the background image, one per
+output, at the exact size of that output.
 
-Usage : prompt.py <couleur-fond> <couleur-texte>  (hex RRGGBB, sans #)
-Écrit les PNG dans $XDG_RUNTIME_DIR et affiche sur la sortie standard les
-arguments `-i <sortie>:<chemin>` à passer à swaylock, un par ligne.
+Usage: prompt.py <background-colour> <text-colour>  (hex RRGGBB, no #)
+Writes the PNG files to $XDG_RUNTIME_DIR and prints the `-i <output>:<path>`
+arguments to pass to swaylock, one per line.
 """
 import json
 import os
@@ -16,44 +16,44 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
-TEXTE = "Mot de passe :"
-POLICE = os.path.expanduser(
+TEXT = "Mot de passe :" if os.environ.get("LANG", "").startswith("fr") else "Password:"
+FONT = os.path.expanduser(
     "~/.local/share/fonts/JetBrainsMonoNerdFont/JetBrainsMonoNerdFont-Regular.ttf"
 )
-# Doit rester cohérent avec indicator-radius + indicator-thickness du config,
-# sinon le texte chevauche l'anneau.
-RAYON_ANNEAU = 110 + 12
-ECART = 48
+# Must match indicator-radius + indicator-thickness of the config, otherwise
+# the text overlaps the ring.
+RING_RADIUS = 110 + 12
+GAP = 48
 
 
 def main() -> int:
-    fond, texte = ("#" + c for c in sys.argv[1:3])
-    sorties = json.loads(
+    background, colour = ("#" + c for c in sys.argv[1:3])
+    outputs = json.loads(
         subprocess.run(
             ["swaymsg", "-t", "get_outputs", "-r"], capture_output=True, check=True
         ).stdout
     )
     runtime = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
 
-    for sortie in sorties:
-        echelle = sortie.get("scale", 1) or 1
-        largeur = round(sortie["rect"]["width"] * echelle)
-        hauteur = round(sortie["rect"]["height"] * echelle)
-        image = Image.new("RGB", (largeur, hauteur), fond)
-        dessin = ImageDraw.Draw(image)
-        police = ImageFont.truetype(POLICE, round(32 * echelle))
-        # Ancre « ms » : milieu horizontal, bas du texte — le bas se cale juste
-        # au-dessus de l'anneau, centré comme lui sur la sortie.
-        dessin.text(
-            (largeur / 2, hauteur / 2 - (RAYON_ANNEAU + ECART) * echelle),
-            TEXTE,
-            font=police,
-            fill=texte,
+    for output in outputs:
+        scale = output.get("scale", 1) or 1
+        width = round(output["rect"]["width"] * scale)
+        height = round(output["rect"]["height"] * scale)
+        image = Image.new("RGB", (width, height), background)
+        draw = ImageDraw.Draw(image)
+        font = ImageFont.truetype(FONT, round(32 * scale))
+        # Anchor "ms": horizontal middle, text bottom. The bottom sits just
+        # above the ring, centred on the output like the ring.
+        draw.text(
+            (width / 2, height / 2 - (RING_RADIUS + GAP) * scale),
+            TEXT,
+            font=font,
+            fill=colour,
             anchor="ms",
         )
-        chemin = os.path.join(runtime, f"swaylock-{sortie['name']}.png")
-        image.save(chemin)
-        print(f"-i{sortie['name']}:{chemin}")
+        path = os.path.join(runtime, f"swaylock-{output['name']}.png")
+        image.save(path)
+        print(f"-i{output['name']}:{path}")
     return 0
 
 

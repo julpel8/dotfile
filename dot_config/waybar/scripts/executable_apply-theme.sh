@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Propage la palette du thème choisi à toute la session : bordures et fond de
-# sway, feuille de style de waybar, terminal, rofi, dunst, GTK.
-# Les palettes sont des schemes base16 (flavours) : voir theme/palette.sh.
-# Appelé par theme.sh à chaque changement de thème, et par start.sh avant le
-# lancement de la barre. La barre n'est PAS rechargée ici : voir theme.sh.
+# Spreads the palette of the chosen theme over the whole session: sway
+# borders and background, waybar style sheet, terminal, rofi, dunst, GTK.
+# Palettes are base16 schemes (flavours): see theme/palette.sh.
+# Called by theme.sh on each theme change, and by start.sh before the bar
+# starts. The bar is NOT reloaded here: see theme.sh.
 set -uo pipefail
 
 source "${XDG_CONFIG_HOME:-$HOME/.config}/theme/palette.sh"
 
-# `flavours build <scheme> <template>` : génère un fichier complet pour un
-# scheme donné. Repli si le binaire n'est pas dans le PATH : chemin cargo
-# connu, puis rien (les sections qui en dépendent tombent sur leur repli).
+# `flavours build <scheme> <template>`: builds a complete file for a given
+# scheme. Fallback if the binary is not in PATH: known cargo path, then
+# nothing (sections that need it use their own fallback).
 FLAVOURS="$(command -v flavours 2>/dev/null || echo "$HOME/.cargo/bin/flavours")"
 schemes="${XDG_CONFIG_HOME:-$HOME/.config}/flavours/schemes"
 templates="${XDG_CONFIG_HOME:-$HOME/.config}/flavours/templates/julpel/templates"
@@ -27,19 +27,19 @@ set_sway_theme() {
     swaymsg "client.focused #$a #$a #$t0 #$a #$a" >/dev/null 2>&1
     swaymsg "client.focused_inactive #$s0 #$s0 #$f #$s0 #$s0" >/dev/null 2>&1
     swaymsg "client.unfocused #$s0 #$t0 #$o0 #$s0 #$s0" >/dev/null 2>&1
-    # Fond : l'image choisie pour ce thème (theme.sh wallpaper), sinon
-    # ~/.config/theme/wallpaper, sinon la couleur de fond du thème (même règle
-    # que dans la config sway).
+    # Background: the image chosen for this theme (theme.sh wallpaper), else
+    # ~/.config/theme/wallpaper, else the background colour of the theme
+    # (same rule as in the sway config).
     local wp="${XDG_STATE_HOME:-$HOME/.local/state}/theme/wallpapers/$S"
     [[ -e "$wp" ]] || wp="$HOME/.config/theme/wallpaper"
     swaymsg "output * bg '$wp' fill #$t0" >/dev/null 2>&1
 }
 
-# Deux clés, et non une seule : `color-scheme` est la préférence moderne, mais
-# elle n'est lue que par libadwaita, donc par GTK4. Les applications GTK3 de la
-# pile — pavucontrol, blueman-manager, nm-connection-editor — l'ignorent
-# totalement et suivent `gtk-theme`. Ne poser que la première laissait donc
-# trois fenêtres CLAIRES au milieu d'un bureau sombre.
+# Two keys, not one: `color-scheme` is the modern preference, but only
+# libadwaita reads it, so GTK4 only. The GTK3 apps of the stack
+# (pavucontrol, blueman-manager, nm-connection-editor) ignore it entirely
+# and follow `gtk-theme`. Setting only the first one left three LIGHT
+# windows in the middle of a dark desktop.
 set_os_color_scheme() {
     local scheme="$1" theme="$2" current
     command -v gsettings >/dev/null 2>&1 || return 0
@@ -55,9 +55,9 @@ set_os_color_scheme() {
 
 set_waybar_theme() {
     local active="$config/waybar/accent-runtime.css" tmp
-    # Le temporaire est créé DANS le répertoire de destination : `mv` n'est
-    # atomique que sur un même système de fichiers, et $XDG_RUNTIME_DIR est un
-    # tmpfs distinct de $HOME.
+    # The temp file is created IN the target folder: `mv` is only atomic
+    # within one file system, and $XDG_RUNTIME_DIR is a tmpfs apart from
+    # $HOME.
     tmp="$(mktemp "$config/waybar/.accent-runtime.XXXXXX")" || return 0
     chmod 644 "$tmp"
     local base mantle s0 s1 o0 text blue lavender green yellow peach red mauve barbg
@@ -74,11 +74,11 @@ set_waybar_theme() {
         "@define-color green #$green;" "@define-color yellow #$yellow;" \
         "@define-color peach #$peach;" "@define-color red #$red;" \
         "@define-color mauve #$mauve;" "@define-color barbg #$barbg;" > "$tmp"
-    # Remplacement ATOMIQUE : `cp` tronque puis réécrit, et la barre relit la
-    # palette juste après (SIGUSR2, voir theme.sh). Sur un `cp` elle peut
-    # tomber sur un fichier à mi-chemin, privé de ses @define-color, et perdre
-    # tout son style. `mv` sur un même système de fichiers échange l'inode d'un
-    # coup : la barre voit l'ancienne palette ou la nouvelle, jamais un moignon.
+    # ATOMIC replace: `cp` truncates then rewrites, and the bar reads the
+    # palette right after (SIGUSR2, see theme.sh). With `cp` it may hit a
+    # half-written file, without its @define-color, and lose all its style.
+    # `mv` within one file system swaps the inode at once: the bar sees the
+    # old palette or the new one, never a stump.
     if cmp -s "$tmp" "$active"; then
         rm -f "$tmp"
     else
@@ -89,10 +89,10 @@ set_waybar_theme() {
 set_sway_theme
 set_waybar_theme
 
-# Attribution des emplacements base16 aux rôles : voir le commentaire du
-# fichier de scheme (dot_config/flavours/schemes/). « black » du terminal est
-# le seul rôle sans emplacement fixe : le texte sur fond clair, un gris moyen
-# sur fond sombre — base16 offre 16 emplacements pour plus de 16 rôles.
+# Mapping of base16 slots to roles: see the comment of the scheme file
+# (dot_config/flavours/schemes/). Terminal "black" is the only role without
+# a fixed slot: the text colour on a light background, a mid grey on a dark
+# one. base16 has 16 slots for more than 16 roles.
 bg=$(slot "$S" base00)   fg=$(slot "$S" base05)   dim=$(slot "$S" base04)
 surface=$(slot "$S" base03)  white=$(slot "$S" base06)  brwhite=$(slot "$S" base07)
 red=$(slot "$S" base08)   green=$(slot "$S" base0B)  yellow=$(slot "$S" base0A)
@@ -124,9 +124,9 @@ printf '%s\n' '* {' "base: #$bg;" "mantle: #$mantle;" \
     "text: #$fg;" "subtext0: #$subtext;" "blue: #$accent;" \
     "lavender: #$cyan;" "red: #$red;" '}' > "$config/rofi/palette-runtime.rasi"
 
-# Dunst : le fichier de base porte la palette « cuite » par `flavours apply`.
-# Pour la palette active, on régénère le fichier complet depuis la template
-# (flavours build) ; si le binaire manque, on garde la palette cuite.
+# Dunst: the base file holds the palette baked by `flavours apply`. For the
+# active palette, we rebuild the whole file from the template (flavours
+# build); if the binary is missing, we keep the baked palette.
 dunst_runtime="$runtime/dunstrc-theme"
 if [[ -x "$FLAVOURS" ]]; then
     "$FLAVOURS" build "$schemes/$S/$S.yaml" "$templates/dunstrc.mustache" > "$dunst_runtime" || \

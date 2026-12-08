@@ -1,39 +1,39 @@
-/* Waybar — Everforest Dark (palette a faible taux de bleu). */
+/* Waybar: Everforest Dark (low blue palette). */
 
 @import url("accent-runtime.css");
 
-/* Gris des éléments éteints : overlay0 du thème, rapproché du texte de 30 %
-   pour mieux se lire. Fonce sur thème clair, éclaircit sur thème sombre. */
+/* Grey of off items: overlay0 of the theme, moved 30 % towards the text
+   to read better. Darker on a light theme, lighter on a dark theme. */
 @define-color dim mix(@overlay0, @text, 0.3);
 
 * {
-    /* Une seule famille : JetBrainsMono Nerd Font porte le texte ET les icônes
-       (Font Awesome y est fusionnée). C'est ce qui supprime le piège de la pile
-       précédente, où Font Awesome — police d'ICÔNES, pourvue de capitales mais
-       ni de minuscules ni de ponctuation — affichait la barre EN MAJUSCULES et
-       l'heure sans ses deux-points dès qu'elle passait devant une police de
-       texte. Variante sans suffixe « Mono » : les icônes gardent leur largeur
-       naturelle, ce qui convient à une barre. */
+    /* One family: JetBrainsMono Nerd Font carries the text AND the icons
+       (Font Awesome is merged into it). That removes the trap of the old
+       stack, where Font Awesome (an ICON font, with capitals but no lower
+       case and no punctuation) showed the bar IN CAPITALS and the time
+       without its colons whenever it came before a text font. Variant
+       without the "Mono" suffix: icons keep their natural width, which
+       suits a bar. */
     font-family: "JetBrainsMono Nerd Font", "Noto Sans", monospace;
     font-size: 15px;
-    /* JetBrains Mono étant à chasse fixe, les chiffres sont déjà alignés et la
-       barre ne bouge pas quand le CPU varie. On garde `tnum` pour que ça reste
-       vrai si la pile repasse un jour sur une proportionnelle.
-       NB : Waybar utilise le CSS de GTK, pas celui d'un navigateur. La
-       propriété CSS `font-variant-numeric` n'y existe PAS et fait échouer le
-       démarrage — il faut passer par font-feature-settings. */
+    /* JetBrains Mono being fixed-width, digits are already aligned and the
+       bar does not move when the CPU changes. We keep `tnum` so this stays
+       true if the stack ever goes back to a proportional font.
+       NB: Waybar uses GTK CSS, not browser CSS. The CSS property
+       `font-variant-numeric` does NOT exist there and makes startup fail:
+       use font-feature-settings. */
     font-feature-settings: "tnum";
     min-height: 0;
     border: none;
     border-radius: 0;
 }
 
-/* --- Îlots ---
-   La fenêtre de la barre est transparente : seuls les groupes de gauche et de
-   droite ont un fond, en blocs arrondis. Fond un peu transparent, que swayfx
-   floute (layer_effects dans ~/.config/swayfx/config). Le groupe central est
-   vide et reste sans fond, sinon il dessinerait une pastille vide. Les marges
-   de la barre sont dans config.jsonc. */
+/* --- Islands ---
+   The bar window is transparent: only the left and right groups have a
+   background, as rounded blocks. Slightly transparent background, which
+   swayfx blurs (layer_effects in ~/.config/swayfx/config). The centre group
+   is empty and stays without background, otherwise it would draw an empty
+   pill. The bar margins are in config.jsonc. */
 window#waybar {
     background: transparent;
     color: @text;
@@ -46,16 +46,16 @@ window#waybar {
     padding: 0 4px;
 }
 
-/* Chaque module en pastille : coins ronds, et 4 px de vide en haut et en bas,
-   pour que survols, bureau actif et horloge ne touchent pas le bord de
-   l'îlot. */
+/* Each module as a pill: rounded corners, and 4 px of space top and
+   bottom, so hovers, the active workspace and the clock do not touch the
+   edge of the island. */
 .modules-left > widget > *,
 .modules-right > widget > * {
     border-radius: 8px;
     margin: 4px 0;
 }
 
-/* --- Bureaux --- */
+/* --- Workspaces --- */
 #workspaces button {
     padding: 0 8px;
     color: @dim;
@@ -86,7 +86,7 @@ window#waybar {
     font-weight: bold;
 }
 
-/* --- Modules de droite --- */
+/* --- Right modules --- */
 #tray,
 #custom-claude,
 #custom-menu,
@@ -105,14 +105,14 @@ window#waybar {
 #battery,
 #bluetooth,
 #custom-clock {
-    /* Gouttière serrée : `spacing` de la config sépare déjà les modules, ce
-       padding ne sert qu'à ne pas coller le texte au fond coloré. */
+    /* Tight gutter: `spacing` in the config already separates modules, this
+       padding only keeps the text off the coloured background. */
     padding: 0 7px;
     color: @text;
 }
 
-/* Boutons VPN : texte foncé = protégé, gris = inactif, orange/rouge = à traiter.
-   Ce sont des boutons cliquables, donc curseur explicite et retour au survol. */
+/* VPN buttons: dark text = protected, grey = off, orange/red = needs action.
+   They are clickable buttons, so explicit pointer and hover feedback. */
 #custom-tailscale,
 #custom-protonvpn {
     color: @dim;
@@ -123,7 +123,7 @@ window#waybar {
     color: @text;
 }
 
-/* Trafic sorti par une autre machine du tailnet ; rouge si elle ne répond plus. */
+/* Traffic exits through another tailnet machine; red if it stops answering. */
 #custom-tailscale.exit {
     color: @blue;
 }
@@ -142,8 +142,8 @@ window#waybar {
     color: @red;
 }
 
-/* SSH : gris = actif sans personne dedans, orange = actif avec une session
-   ouverte (à surveiller), bleu = arrêté (état volontaire, pas une alerte). */
+/* SSH: grey = on with nobody in, orange = on with a session open (to
+   watch), blue = stopped (a chosen state, not an alert). */
 #custom-ssh.idle {
     color: @dim;
 }
@@ -170,23 +170,23 @@ window#waybar {
     background: @surface0;
 }
 
-/* Mode accordéon : accent quand actif, gris quand inactif (même convention que
-   le mode nuit et les VPN). */
+/* Accordion mode: accent when on, grey when off (same convention as night
+   mode and VPNs). */
 #custom-accordion.on  { color: @text; }
 #custom-accordion.off { color: @dim; }
 
-/* Menu « … » (thème, mode nuit, veille, alimentation) : gris discret. L'œil
-   orange qui s'ajoute quand la veille est bloquée suit la convention des VPN :
-   la couleur signale ce qui a été DÉTOURNÉ de son réglage habituel. Pêche et
-   non vert : un état qu'on veut remarquer et défaire. */
+/* "…" menu (theme, idle, power): discreet grey. The orange eye added when
+   idle is blocked follows the VPN convention: colour flags what was
+   TURNED AWAY from its usual setting. Peach, not green: a state you want
+   to notice and undo. */
 #custom-menu.normal  { color: @dim; }
 #custom-menu.inhibit { color: @peach; }
-/* Protection des yeux : ocre quand elle chauffe l'écran, gris quand elle dort. */
+/* Eye protection: ochre when it warms the screen, grey when asleep. */
 #custom-nightmode.on  { color: @text; }
 #custom-nightmode.off { color: @dim; }
 
-/* Crayon collé aux bureaux : renomme le bureau ouvert (« numéro:nom »).
-   Gris, pour rester discret à côté des numéros. */
+/* Pencil next to the workspaces: renames the open workspace ("number:name").
+   Grey, to stay discreet next to the numbers. */
 #custom-wsname       { padding: 0 8px; color: @dim; }
 #custom-wsname:hover { background: @surface0; color: @text; }
 
@@ -201,16 +201,16 @@ window#waybar {
 
 #battery           { color: @text; }
 
-/* Largeur fixe des modules chiffrés : icône, espace et « 100% ». Sans elle,
-   « 28% » qui devient « 4% » décale tous les modules de gauche. Le texte est
-   centré dans la boîte. */
+/* Fixed width of number modules: icon, space and "100%". Without it,
+   "28%" turning into "4%" shifts every module on the left. The text is
+   centred in the box. */
 #pulseaudio,
 #cpu,
 #memory,
 #battery { min-width: 56px; }
 
-/* Bluetooth : gris quand la radio dort, couleur du texte quand elle est
-   allumée, qu'un appareil soit connecté ou non. */
+/* Bluetooth: grey when the radio sleeps, text colour when it is on,
+   whether a device is connected or not. */
 #bluetooth              { color: @text; }
 #bluetooth.connected    { color: @text; }
 #bluetooth.off,

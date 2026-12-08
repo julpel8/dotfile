@@ -1,6 +1,6 @@
-# Copie de everforest-dark-hard, accent (base0D, bordures et barre) passé au vert
-# de la palette Everforest au lieu du rose.
-scheme: "Everforest Vert (sombre)"
+# Copy of everforest-dark-hard, accent (base0D, borders and bar) set to the
+# green of the Everforest palette instead of pink.
+scheme: "Everforest Green (dark)"
 author: "Julien Pel"
 base00: "2D353B"
 base01: "232A2E"

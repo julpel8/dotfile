@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Agenda TaskNotes sur le bureau sway « agenda », trois colonnes : calendrier
-# (40 %), note du jour (réglages « Notes quotidiennes » d'Obsidian, 30 %), liste des tâches (30 %).
-# Chaque vue est une fenêtre Obsidian à part (popout, via le greffon Advanced
-# URI) : ni colonne d'icônes ni arbre des fichiers. TaskNotes refuse d'origine
-# le calendrier en fenêtre à part (risque de gel) : isPopoutWindow() forcé à
-# false dans plugins/tasknotes-dev/main.js.
+# TaskNotes agenda on the sway workspace "agenda", three columns: calendar
+# (40 %), daily note (Obsidian "Daily notes" settings, 30 %), task list (30 %).
+# Each view is a separate Obsidian window (popout, through the Advanced URI
+# plugin): no icon column, no file tree. TaskNotes refuses the calendar in
+# a separate window by default (freeze risk): isPopoutWindow() forced to
+# false in plugins/tasknotes-dev/main.js.
 #
-# Restaurer le calendrier en fenêtre à part au démarrage gèle Obsidian :
-# obsidian-start.sh vide l'état des fenêtres à part avant chaque démarrage, et
-# ce script les ouvre ensuite. Fenêtres déjà ouvertes : reprises (marques
-# sway agenda-cal / agenda-tasks / agenda-day). Principale = plus petit con_id.
+# Restoring the calendar in a separate window at start freezes Obsidian:
+# obsidian-start.sh clears the popout state before each start, and this
+# script opens them afterwards. Windows already open are reused (sway marks
+# agenda-cal / agenda-tasks / agenda-day). Main window = lowest con_id.
 set -uo pipefail
 
 WS=agenda
@@ -21,8 +21,8 @@ windows() {
         | {id, name: (.name // ""), marks}] | sort_by(.id)'
 }
 
-# Obsidian pas lancé : le démarrer (obsidian-start.sh, sans fenêtres à part
-# restaurées) et attendre sa fenêtre principale et la fin du chargement.
+# Obsidian not running: start it (obsidian-start.sh, no popouts restored)
+# and wait for its main window and the end of loading.
 if [ "$(windows | jq length)" = 0 ]; then
     ~/.config/sway/scripts/obsidian-start.sh >/dev/null 2>&1 &
     for _ in $(seq 120); do
@@ -32,9 +32,9 @@ if [ "$(windows | jq length)" = 0 ]; then
     sleep 4
 fi
 
-# Trouve (ou ouvre) une fenêtre à part : titre commençant par $1, marque $2,
-# lien $3. Ferme les doubles, et une fenêtre marquée dont le titre ne
-# correspond plus (note d'hier).
+# Find (or open) a popout: title starting with $1, mark $2, link $3.
+# Closes duplicates, and a marked window whose title no longer matches
+# (yesterday's note).
 take_view() {
     local prefix=$1 mark=$2 link=$3 ids id
     for old in $(windows | jq -r --arg p "$prefix" --arg m "$mark" \
@@ -60,8 +60,8 @@ take_view calendar-default agenda-cal "${view}calendar-default.base&openmode=win
 take_view tasks-default agenda-tasks "${view}tasks-default.base&openmode=window" || exit 1
 take_view "$(date +%F)" agenda-day "$adv&daily=true&openmode=window" || exit 1
 
-# Trois colonnes, refaites à chaque appel : on sort la note et la liste, on
-# met le calendrier en disposition côte à côte, puis on les remet à sa suite.
+# Three columns, rebuilt on each call: move the note and the list out, set
+# the calendar to side-by-side layout, then put them back after it.
 swaymsg -q "workspace $WS; \
     [con_mark=agenda-day] move container to workspace agenda-tmp; \
     [con_mark=agenda-tasks] move container to workspace agenda-tmp; \
@@ -70,8 +70,8 @@ swaymsg -q "workspace $WS; \
     [con_mark=agenda-tasks] move container to mark agenda-day; \
     [con_mark=agenda-cal] resize set width 40 ppt; \
     [con_mark=agenda-day] resize set width 30 ppt"
-# Bureau en onglets par défaut : les colonnes se retrouvent dans un conteneur
-# à onglets (barre de titre en trop). On le repasse en côte à côte.
+# Workspace tabbed by default: the columns end up in a tabbed container
+# (extra title bar). Switch it back to side by side.
 tabbed=$(swaymsg -t get_tree | jq -r '.. | objects | select(.type? == "workspace" and .name == "agenda")
     | .. | objects | select(.layout? == "tabbed" or .layout? == "stacked") | .id')
 for c in $tabbed; do swaymsg -q "[con_id=$c] layout splith" 2>/dev/null; done

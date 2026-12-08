@@ -1,20 +1,20 @@
 {{ if .sway -}}
 #!/usr/bin/env bash
-# 15-logind — bouton d'alimentation et capot, côté systemd-logind.
+# 15-logind: power button and lid, on the systemd-logind side.
 #
-# Par défaut, logind éteint la machine dès l'appui sur le bouton
-# d'alimentation, y compris quand cet appui sert seulement à la réveiller de
-# veille. On lui retire donc la touche (`HandlePowerKey=ignore`) : elle
-# remonte alors au compositeur, et la config sway la lie au même menu de
-# session que $mod+Maj+E (`bindsym XF86PowerOff`).
+# By default, logind powers the machine off as soon as the power button is
+# pressed, even when the press is only meant to wake it from suspend. So we
+# take the key away from it (`HandlePowerKey=ignore`): it then goes up to
+# the compositor, and the sway config binds it to the same session menu as
+# $mod+Shift+E (`bindsym XF86PowerOff`).
 #
-# Le capot, lui, reste géré par logind — c'est le seul à pouvoir suspendre la
-# machine capot fermé sans course avec le verrouillage. sway ne fait que
-# verrouiller l'écran (bindswitch lid:on), et swayidle re-verrouille sur
+# The lid stays with logind: it is the only one that can suspend the
+# machine with the lid closed without racing the lock. sway only locks the
+# screen (bindswitch lid:on), and swayidle locks again on
 # `before-sleep`.
 #
-# Pas de ligne de hash ici : le contenu du drop-in est écrit dans ce script,
-# donc chezmoi le rejoue déjà dès qu'il change.
+# No hash line here: the drop-in content is written in this script, so
+# chezmoi already runs it again when it changes.
 
 set -uo pipefail
 
@@ -35,40 +35,40 @@ run() {
 }
 
 read -r -d '' WANT <<'EOF'
-# Posé par chezmoi (run_onchange_after_15-logind.sh.tmpl). Ne pas éditer ici.
+# Set by chezmoi (run_onchange_after_15-logind.sh.tmpl). Do not edit here.
 [Login]
-# Le bouton d'alimentation n'éteint plus : sway l'attrape (XF86PowerOff) et
-# ouvre le menu de session. L'appui long reste une sortie de secours.
+# The power button no longer powers off: sway catches it (XF86PowerOff) and
+# opens the session menu. A long press stays an emergency exit.
 HandlePowerKey=ignore
 HandlePowerKeyLongPress=poweroff
-# Capot fermé = veille, sur batterie comme sur secteur. Docké (écran externe
-# branché), on ne suspend pas : la machine sert d'unité centrale.
+# Lid closed = suspend, on battery as on mains. Docked (external screen
+# plugged in), no suspend: the machine works as a desktop.
 HandleLidSwitch=suspend
 HandleLidSwitchExternalPower=suspend
 HandleLidSwitchDocked=ignore
 EOF
 
 if [[ "$(cat "$DROPIN" 2>/dev/null)" == "$WANT" ]]; then
-    log OK "à jour : $DROPIN"
+    log OK "up to date: $DROPIN"
     exit 0
 fi
 
 if [[ "$DRYRUN" != "1" ]] && ! sudo -v; then
-    log ERROR "sudo indisponible — $DROPIN non posé"
+    log ERROR "sudo unavailable, $DROPIN not written"
     exit 1
 fi
 
 run sudo install -d -m 0755 /etc/systemd/logind.conf.d
 if [[ "$DRYRUN" == "1" ]]; then
-    log DRY "écrire $DROPIN"
+    log DRY "write $DROPIN"
 else
-    printf '%s\n' "$WANT" | sudo tee "$DROPIN" >/dev/null && log OK "posé : $DROPIN"
+    printf '%s\n' "$WANT" | sudo tee "$DROPIN" >/dev/null && log OK "written: $DROPIN"
 fi
 
-# logind garde ses descripteurs de session dans le FD store (voir
-# FileDescriptorStoreMax dans son unité) : le redémarrer ne tue pas la session
-# graphique en cours.
-run sudo systemctl restart systemd-logind && log OK "systemd-logind rechargé"
+# logind keeps its session descriptors in the FD store (see
+# FileDescriptorStoreMax in its unit): restarting it does not kill the
+# running graphical session.
+run sudo systemctl restart systemd-logind && log OK "systemd-logind reloaded"
 
-log INFO "terminé."
+log INFO "done."
 {{ end -}}

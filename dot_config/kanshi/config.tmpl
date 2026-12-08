@@ -1,49 +1,49 @@
 # =============================================================================
-#  kanshi — profils d'affichage, appliqués au branchement d'un écran
-#  Fichier géré par chezmoi : éditer la source avec
-#  `chezmoi edit ~/.config/kanshi/config` puis `chezmoi apply`.
-#  Doc : man 5 kanshi
+#  kanshi: display profiles, applied when a screen is plugged in
+#  Managed by chezmoi: edit the source with
+#  `chezmoi edit ~/.config/kanshi/config`, then `chezmoi apply`.
+#  Docs: man 5 kanshi
 # =============================================================================
 #
-# kanshi était installé par packages.yaml depuis le début, mais sans ce fichier
-# ni aucun `exec` dans la config sway : le démon ne tournait pas. Brancher un
-# écran laissait donc sway le poser à l'échelle 1, à droite, et il fallait
-# repasser par wdisplays à chaque fois.
+# kanshi was installed by packages.yaml from the start, but without this
+# file nor any `exec` in the sway config the daemon did not run. Plugging
+# in a screen let sway put it at scale 1, on the right, and you had to go
+# through wdisplays every time.
 #
-# kanshi choisit le PREMIER profil dont la liste de sorties correspond
-# exactement à ce qui est branché. La sortie interne et son échelle viennent des
-# données chezmoi de cette machine (cf. `chezmoi init`), pour que le même dépôt
-# serve un portable HiDPI et un rpi5 sur HDMI.
+# kanshi picks the FIRST profile whose output list matches exactly what is
+# plugged in. The internal output and its scale come from the chezmoi data
+# of this machine (see `chezmoi init`), so the same repo serves a HiDPI
+# laptop and a Raspberry Pi on HDMI.
 
 profile solo {
     output {{ .sway_output }} enable scale {{ .sway_scale }} position 0,0
 }
 
-# Profil « écran externe » — le Samsung 4K en DisplayPort (DP-1, 3840x2160),
-# relevé sur cette machine avec `swaymsg -t get_outputs`.
+# "External screen" profile: the Samsung 4K on DisplayPort (DP-1,
+# 3840x2160), read on this machine with `swaymsg -t get_outputs`.
 #
-# Pourquoi ce profil est indispensable : kanshi n'applique un profil que si la
-# liste des sorties correspond EXACTEMENT à ce qui est branché. Avec le Samsung
-# connecté, `solo` (qui ne cite que la sortie interne) ne correspond plus, aucun
-# profil ne s'applique, et sway retombe sur ses défauts — deuxième écran à
-# l'échelle 1, placé au petit bonheur. C'est ce trou qui laissait un bureau
-# vide sur chaque écran et le focus sur le mauvais des deux.
+# Why this profile is needed: kanshi only applies a profile if the output
+# list matches EXACTLY what is plugged in. With the Samsung connected, `solo`
+# (which only names the internal output) no longer matches, no profile
+# applies, and sway falls back to its defaults: second screen at scale 1,
+# placed at random. That gap left an empty workspace on each screen and the
+# focus on the wrong one.
 #
-# Même échelle des deux côtés : 3840/1,5 = 2560 px logiques sur le Samsung,
-# 2560/1,5 = 1707 sur le panneau interne. Densité identique, donc une fenêtre
-# gardée à la même taille apparente en passant d'un écran à l'autre. La position
-# est donnée APRÈS mise à l'échelle : l'interne occupe 0→1707, le Samsung
-# commence donc à 1707.
+# Same scale on both: 3840/1.5 = 2560 logical px on the Samsung, 2560/1.5 =
+# 1707 on the internal panel. Same density, so a window keeps the same
+# apparent size moving from one screen to the other. The position is given
+# AFTER scaling: the internal one covers 0→1707, so the Samsung starts at
+# 1707.
 
 profile dock {
     output {{ .sway_output }} enable scale {{ .sway_scale }} position 0,0
     output DP-1 enable scale {{ .sway_scale }} position 1707,0
 }
 
-# Variante « capot fermé » : la sortie interne éteinte, tout sur l'externe.
-# Décommenter si l'usage portable-fermé-sur-socle se présente.
+# "Lid closed" variant: internal output off, everything on the external.
+# Uncomment if the closed-laptop-on-a-dock use comes up.
 #
-# profile dock-ferme {
+# profile dock-closed {
 #     output {{ .sway_output }} disable
 #     output DP-1 enable scale {{ .sway_scale }} position 0,0
 # }

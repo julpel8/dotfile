@@ -1,23 +1,25 @@
 #!/usr/bin/env bash
-# Captures d'écran, indépendamment de la distribution.
+# Screenshots, whatever the distribution.
 #
-# Fedora empaquette `grimshot` (fourni par sway-contrib) ; Debian et Raspberry
-# Pi OS ne l'ont pas, mais ont grim, slurp et wl-copy. Ce script utilise
-# grimshot s'il est là, et refait son travail à la main sinon — ce qui évite de
-# mettre des commandes différentes dans la config sway selon la machine.
+# Fedora packages `grimshot` (from sway-contrib); Debian and Raspberry Pi OS
+# do not, but have grim, slurp and wl-copy. This script uses grimshot when
+# present and does its job by hand otherwise, so the sway config needs no
+# per-machine commands.
 #
-# Usage :  screenshot.sh {screen|area|active} [save]
+# Usage:  screenshot.sh {screen|area|active} [save]
 
 set -uo pipefail
 
 mode="${1:-screen}"
 action="${2:-copy}"
 
-DEST_DIR="${XDG_PICTURES_DIR:-$HOME/Images}"
+# Pictures folder of the session language (~/Images in French, ~/Pictures in English).
+DEST_DIR="${XDG_PICTURES_DIR:-$(xdg-user-dir PICTURES 2>/dev/null)}"
 [ -d "$DEST_DIR" ] || DEST_DIR="$HOME"
 DEST="$DEST_DIR/capture-$(date +%F_%H-%M-%S).png"
 
-notify() { command -v notify-send >/dev/null 2>&1 && notify-send -a Capture "$@"; }
+t() { case ${LANG:-} in fr*) printf %s "$1" ;; *) printf %s "$2" ;; esac; }  # t FRENCH ENGLISH
+notify() { command -v notify-send >/dev/null 2>&1 && notify-send -a screenshot "$@"; }
 
 if command -v grimshot >/dev/null 2>&1; then
     case "$action" in
@@ -27,14 +29,14 @@ if command -v grimshot >/dev/null 2>&1; then
     exit $?
 fi
 
-# --- Repli sans grimshot -----------------------------------------------------
-# Note de quoting : le fragment Python est passé entre apostrophes simples, il
-# ne peut donc en contenir aucune. D'où le formatage par %s plutôt que par
-# f-string.
+# --- Fallback without grimshot -------------------------------------------------
+# Quoting note: the Python snippet is passed in double quotes, so it cannot
+# contain any. Hence %s formatting rather than
+# f-strings.
 geom=""
 case "$mode" in
     area)
-        geom=$(slurp 2>/dev/null) || exit 0   # Échap pendant la sélection
+        geom=$(slurp 2>/dev/null) || exit 0   # Esc during selection
         ;;
     active)
         geom=$(swaymsg -t get_tree 2>/dev/null | python3 -c "
@@ -54,7 +56,7 @@ r = find(json.load(sys.stdin))
 if r:
     print('%s,%s %sx%s' % (r['x'], r['y'], r['width'], r['height']))
 ")
-        [ -z "$geom" ] && { notify "Capture" "Aucune fenêtre focalisée"; exit 1; }
+        [ -z "$geom" ] && { notify "$(t 'Capture' 'Screenshot')" "$(t 'Aucune fenêtre focalisée' 'No focused window')"; exit 1; }
         ;;
 esac
 
@@ -65,7 +67,7 @@ else
 fi
 
 if [ "$action" = "save" ]; then
-    "${shot[@]}" "$DEST" && notify "Capture enregistrée" "$DEST"
+    "${shot[@]}" "$DEST" && notify "$(t 'Capture enregistrée' 'Screenshot saved')" "$DEST"
 else
-    "${shot[@]}" - | wl-copy && notify "Capture copiée" "Dans le presse-papier"
+    "${shot[@]}" - | wl-copy && notify "$(t 'Capture copiée' 'Screenshot copied')" "$(t 'Dans le presse-papier' 'To the clipboard')"
 fi

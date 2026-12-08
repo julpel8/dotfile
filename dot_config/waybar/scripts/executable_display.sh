@@ -1,28 +1,30 @@
 #!/usr/bin/env bash
-# Module Waybar : sur quel écran afficher le bureau.
+# Waybar module: which screen shows the desktop.
 #
-# Le module n'apparaît que si au moins deux écrans sont branchés (texte vide =
-# Waybar masque le module). Trois modes :
-#   both     : les deux écrans allumés, côte à côte (bureau étendu) ;
-#   internal : seulement l'écran du portable ;
-#   external : seulement l'écran branché.
+# The module only shows up with at least two screens plugged in (empty text =
+# Waybar hides the module). Three modes:
+#   both     : both screens on, side by side (extended desktop);
+#   internal : laptop screen only;
+#   external : plugged-in screen only.
 #
-#   status : JSON pour Waybar (icône du mode courant)
-#   cycle  : mode suivant (both -> external -> internal -> both)
-#   pick   : choisir le mode dans rofi
+#   status : JSON for Waybar (icon of the current mode)
+#   cycle  : next mode (both -> external -> internal -> both)
+#   pick   : choose the mode in rofi
 #
-# Positions et échelles restent celles de kanshi : on ne fait qu'allumer ou
-# éteindre des sorties. Au débranchement, kanshi repasse sur son profil `solo`,
-# qui rallume l'écran interne : pas de risque de rester avec tout éteint.
+# Positions and scales stay those of kanshi: we only turn outputs on or
+# off. On unplug, kanshi goes back to its `solo` profile, which turns the
+# internal screen back on: no risk of being left with everything off.
 
 set -uo pipefail
 
-ICON_BOTH=$''      # écran              -> les deux
-ICON_INTERNAL=$''  # portable           -> écran interne seul
-ICON_EXTERNAL=$''  # télé               -> écran externe seul
+t() { case ${LANG:-} in fr*) printf %s "$1" ;; *) printf %s "$2" ;; esac; }  # t FRENCH ENGLISH
+
+ICON_BOTH=$'\uf108'      # monitor            -> both
+ICON_INTERNAL=$'\uf109'  # laptop             -> internal screen only
+ICON_EXTERNAL=$'\uf26c'  # tv                 -> external screen only
 
 outputs() {
-    # Une ligne par sortie branchée : nom<TAB>active(true/false)
+    # One line per plugged output: name<TAB>active(true/false)
     swaymsg -t get_outputs -r | jq -r '.[] | "\(.name)\t\(.active)"'
 }
 
@@ -47,8 +49,8 @@ apply() {
     done < <(outputs)
     [ -n "${int:-}" ] && [ -n "${ext:-}" ] || return 1
 
-    # Toujours allumer AVANT d'éteindre : jamais zéro écran actif, même un
-    # instant.
+    # Always turn on BEFORE turning off: never zero active screens, even for
+    # a moment.
     case "$mode" in
         both)
             swaymsg "output $int enable" >/dev/null
@@ -68,9 +70,9 @@ apply() {
 
 label() {
     case "$1" in
-        both)     echo "Les deux écrans" ;;
-        internal) echo "Écran du portable seul" ;;
-        external) echo "Écran externe seul" ;;
+        both)     t 'Les deux écrans' 'Both screens' ;;
+        internal) t 'Écran du portable seul' 'Laptop screen only' ;;
+        external) t 'Écran externe seul' 'External screen only' ;;
     esac
 }
 
@@ -86,8 +88,8 @@ case "${1:-status}" in
             internal) icon=$ICON_INTERNAL ;;
             external) icon=$ICON_EXTERNAL ;;
         esac
-        printf '{"text":"%s","class":"%s","tooltip":"Affichage : %s\\nClic : mode suivant\\nClic droit : choisir"}\n' \
-            "$icon" "$mode" "$(label "$mode")"
+        printf '{"text":"%s","class":"%s","tooltip":"%s %s\\n%s"}\n' \
+            "$icon" "$mode" "$(t 'Affichage :' 'Display:')" "$(label "$mode")" "$(t 'Clic : mode suivant\nClic droit : choisir' 'Click: next mode\nRight click: choose')"
         ;;
 
     cycle)
@@ -99,12 +101,12 @@ case "${1:-status}" in
         ;;
 
     pick)
-        choice=$(printf '%s\n' "Les deux écrans" "Écran du portable seul" "Écran externe seul" \
-            | rofi -dmenu -i -p "Affichage") || exit 0
-        case "$choice" in
-            "Les deux écrans")        apply both ;;
-            "Écran du portable seul") apply internal ;;
-            "Écran externe seul")     apply external ;;
+        i=$(printf '%s\n' "$(label both)" "$(label internal)" "$(label external)" \
+            | rofi -dmenu -format i -i -p "$(t Affichage Display)") || exit 0
+        case "$i" in
+            0) apply both ;;
+            1) apply internal ;;
+            2) apply external ;;
         esac
         ;;
 esac

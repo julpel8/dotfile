@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Verrouille avec la palette du thème choisi, lue depuis les schemes base16
-# de flavours (voir theme/palette.sh).
+# Locks with the palette of the chosen theme, read from the flavours base16
+# schemes (see theme/palette.sh).
 set -uo pipefail
 
 source "${XDG_CONFIG_HOME:-$HOME/.config}/theme/palette.sh"
@@ -15,9 +15,9 @@ runtime="${XDG_RUNTIME_DIR:-/tmp}/swaylock-theme.conf"
 
 S="$THEME_SCHEME"
 
-# La config de base porte la palette « cuite » par `flavours apply`. Pour la
-# palette active on régénère le fichier complet (flavours build) ; repli si le
-# binaire manque : le fichier de base tel quel.
+# The base config holds the palette baked by `flavours apply`. For the
+# active palette we regenerate the whole file (flavours build); if the
+# binary is missing, fall back to the base file as is.
 if [[ -x "$FLAVOURS" ]]; then
     "$FLAVOURS" build "$schemes/$S/$S.yaml" "$templates/swaylock-config.mustache" > "$runtime" || \
         cp "$base" "$runtime"
@@ -25,9 +25,9 @@ else
     cp "$base" "$runtime"
 fi
 
-# L'invite « Mot de passe : » est peinte dans le fond d'écran, faute d'option
-# swaylock pour un texte au repos. En cas d'échec (PIL absent, sortie sans
-# nom...), on verrouille quand même : le fond uni du config prend le relais.
+# The "Password:" prompt is painted into the background image, since
+# swaylock has no option for text at rest. If that fails (no PIL, unnamed
+# output...), lock anyway: the plain background of the config takes over.
 mapfile -t image < <("$conf/prompt.py" "$(slot "$S" base00)" "$(slot "$S" base05)" 2>/dev/null)
 
 exec swaylock -f -C "$runtime" ${image[0]:+"${image[@]}"} --scaling=center

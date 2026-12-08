@@ -1,9 +1,10 @@
-/* Rofi — lanceur d'applications de la session sway.
-   Fichier géré par chezmoi : éditer la source via
-   `chezmoi edit ~/.config/rofi/config.rasi` puis `chezmoi apply`.
+/* Rofi: app launcher of the sway session.
+   Managed by chezmoi: edit the source with
+   `chezmoi edit ~/.config/rofi/config.rasi`, then `chezmoi apply`.
 
-   Le rofi 2.x de Fedora embarque le backend Wayland : il tourne nativement
-   dans la session, sans passer par XWayland. */
+   The rofi 2.x of Fedora ships the Wayland backend: it runs natively
+   in the session, without XWayland. */
+{{- $fr := hasPrefix "fr" (env "LANG") }}
 
 configuration {
     modes:               "drun,run,window";
@@ -12,13 +13,13 @@ configuration {
     icon-theme:          "Papirus";
     drun-display-format: "{name}";
     display-drun:        "Applications";
-    display-run:         "Commande";
-    display-window:      "Fenêtres";
+    display-run:         "{{ if $fr }}Commande{{ else }}Run{{ end }}";
+    display-window:      "{{ if $fr }}Fenêtres{{ else }}Windows{{ end }}";
     window-format:       "{w} · {c} · {t}";
     sidebar-mode:        true;
     terminal:            "alacritty";
 }
 
-/* Chemin absolu obligatoire pour @theme : il est résolu depuis le répertoire
-   de travail de rofi, pas depuis celui du fichier de config. */
+/* @theme needs an absolute path: it is resolved from the working
+   directory of rofi, not from the folder of the config file. */
 @theme "{{ .chezmoi.homeDir }}/.config/rofi/everforest.rasi"

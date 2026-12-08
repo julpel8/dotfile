@@ -1,34 +1,34 @@
 #!/usr/bin/env python3
-"""Sauvegarde et restauration des fenêtres d'une session sway.
+"""Saves and restores the windows of a sway session.
 
-Sway n'a AUCUNE restauration de session, et — contrairement à i3 — pas de
-commande `append_layout` : la recette i3 classique (`i3-save-tree` puis
-placeholders qui « avalent » les fenêtres) n'est pas transposable, sway ne
-connaît tout simplement pas la commande. Vérifiable en une ligne :
+Sway has NO session restore, and unlike i3 no `append_layout` command:
+the classic i3 recipe (`i3-save-tree`, then placeholders that "swallow"
+windows) does not carry over, sway simply does not know the command.
+One line to check it:
 
     swaymsg append_layout /tmp/x.json
     -> Unknown/invalid command 'append_layout'
 
-Ce script fait donc le travail autrement : il relit l'arbre des conteneurs, note
-pour chaque fenêtre la commande qui l'a lancée (`/proc/<pid>/cmdline`) et son
-répertoire courant, puis REJOUE cet arbre à la session suivante en ouvrant les
-applications dans l'ordre et en armant les découpages entre chacune — la
-manœuvre décrite dans wm-cheatsheet.md, exécutée par un programme.
+So this script does the job another way: it reads the container tree, notes
+for each window the command that started it (`/proc/<pid>/cmdline`) and its
+working directory, then REPLAYS that tree at the next session by opening the
+apps in order and setting up the splits between each one: the move
+described in wm-cheatsheet.md, done by a program.
 
-Ce qui revient : les applications, leur bureau, leur place dans l'arbre, les
-dispositions en onglets et en pile, le répertoire de travail des terminaux, la
-position et la taille des fenêtres flottantes.
+What comes back: the apps, their workspace, their place in the tree, tabbed
+and stacked layouts, the working directory of terminals, the position and
+size of floating windows.
 
-Ce qui ne revient PAS, et ne peut pas revenir : le CONTENU. Un terminal rouvre
-un shell neuf dans le bon répertoire, pas la commande qui y tournait. Les
-applications qui savent restaurer leur propre état (navigateur, éditeur) le font
-elles-mêmes, indépendamment de ce script.
+What does NOT come back, and cannot: the CONTENT. A terminal reopens a fresh
+shell in the right directory, not the command that ran in it. Apps that can
+restore their own state (browser, editor) do it themselves, regardless of
+this script.
 
-Usage :
-    session.py save       enregistre l'état courant
-    session.py restore    rejoue le dernier état enregistré
-    session.py autosave   enregistre en boucle, toutes les AUTOSAVE_PERIOD s
-    session.py clear      oublie l'état enregistré
+Usage:
+    session.py save       saves the current state
+    session.py restore    replays the last saved state
+    session.py autosave   saves in a loop, every AUTOSAVE_PERIOD s
+    session.py clear      forgets the saved state
 """
 
 import json
@@ -38,38 +38,38 @@ import sys
 import time
 from datetime import datetime
 
-# --- Réglages ----------------------------------------------------------------
+# --- Settings -----------------------------------------------------------------
 
 STATE_DIR = os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
 STATE_FILE = os.path.join(STATE_DIR, "sway-session.json")
 
-# Verrou de restauration. Sans lui, la sauvegarde périodique lancée au démarrage
-# écraserait l'état enregistré par l'état À MOITIÉ restauré — la session se
-# vidant alors un peu plus à chaque démarrage.
+# Restore lock. Without it, the periodic save started at login would
+# overwrite the saved state with the HALF-restored state, the session then
+# emptying a bit more at each login.
 RUNTIME_DIR = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
 LOCK_FILE = os.path.join(RUNTIME_DIR, "sway-session.restoring")
 
-AUTOSAVE_PERIOD = 120        # secondes entre deux sauvegardes automatiques
-AUTOSAVE_FIRST_DELAY = 90    # laisse le temps à une restauration de finir
-WINDOW_TIMEOUT = 20          # attente max de l'apparition d'une fenêtre
+AUTOSAVE_PERIOD = 120        # seconds between two automatic saves
+AUTOSAVE_FIRST_DELAY = 90    # leaves time for a restore to finish
+WINDOW_TIMEOUT = 20          # max wait for a window to appear
 
-# Fenêtres qu'on ne restaure jamais : elles sont ouvertes à la demande, pour
-# quelques secondes, et les retrouver au démarrage serait une gêne. Ce sont les
-# app_id posés par la config sway et par les modules de la barre.
+# Windows never restored: they are opened on demand, for a few seconds,
+# and finding them at login would be a nuisance. These are the app_ids set
+# by the sway config and the bar modules.
 SKIP_APP_IDS = {
     "cheatsheet", "nmtui", "rofi", "pavucontrol", "blueman-manager",
     "nm-connection-editor", "wdisplays", "swaynag",
 }
 
-# Commandes qu'on ne relance pas non plus, quel que soit l'app_id : ce sont des
-# processus de session, déjà lancés par la config sway.
+# Commands not started again either, whatever the app_id: these are
+# session processes, already started by the sway config.
 SKIP_COMMANDS = {"waybar", "dunst", "swaybg", "swayidle", "blueman-applet"}
 
 
-# --- Dialogue avec sway ------------------------------------------------------
+# --- Talking to sway -----------------------------------------------------------
 
 def swaymsg(*args):
-    """Appelle swaymsg et renvoie sa sortie décodée."""
+    """Calls swaymsg and returns its decoded output."""
     out = subprocess.run(
         ["swaymsg", "-r"] + list(args),
         capture_output=True, text=True, check=False,
@@ -81,7 +81,7 @@ def swaymsg(*args):
 
 
 def cmd(command):
-    """Envoie une commande à sway. La sortie ne nous intéresse pas."""
+    """Sends a command to sway. We do not care about the output."""
     subprocess.run(["swaymsg", "--", command],
                    capture_output=True, text=True, check=False)
 
@@ -90,10 +90,10 @@ def get_tree():
     return swaymsg("-t", "get_tree")
 
 
-# --- Lecture de /proc --------------------------------------------------------
+# --- Reading /proc --------------------------------------------------------------
 
 def proc_cmdline(pid):
-    """argv du processus, ou None s'il a disparu ou qu'on n'y a pas accès."""
+    """argv of the process, or None if it is gone or not accessible."""
     try:
         with open("/proc/%d/cmdline" % pid, "rb") as fh:
             raw = fh.read()
@@ -106,23 +106,23 @@ def proc_cmdline(pid):
 
 
 def proc_cwd(pid):
-    """Répertoire courant du processus. C'est ce qui rend un terminal restauré
-    utile : il rouvre là où on travaillait."""
+    """Working directory of the process. That is what makes a restored
+    terminal useful: it reopens where you were working."""
     try:
         return os.readlink("/proc/%d/cwd" % pid)
     except OSError:
         return None
 
 
-# --- Sauvegarde --------------------------------------------------------------
+# --- Save -----------------------------------------------------------------------
 
 def is_window(node):
-    """Une feuille de l'arbre : ni conteneur de tuilage, ni conteneur flottant."""
+    """A leaf of the tree: neither a tiling container nor a floating one."""
     return not node.get("nodes") and not node.get("floating_nodes")
 
 
 def window_id(node):
-    """Nom lisible d'une fenêtre, pour les messages et le filtrage."""
+    """Readable name of a window, for messages and filtering."""
     return node.get("app_id") or (node.get("window_properties") or {}).get("class") or ""
 
 
@@ -153,8 +153,8 @@ def serialize_window(node):
 
 
 def serialize(node):
-    """Convertit un nœud de l'arbre sway en nœud de notre format, ou None si
-    rien de restaurable ne s'y trouve."""
+    """Turns a node of the sway tree into a node of our format, or None if
+    nothing restorable is in it."""
     if is_window(node):
         return serialize_window(node)
 
@@ -166,9 +166,9 @@ def serialize(node):
 
     if not children:
         return None
-    # Un conteneur qui n'a plus qu'un enfant après filtrage n'apporte plus rien :
-    # on le supprime, sinon la restauration créerait un niveau d'imbrication que
-    # l'utilisateur n'avait pas.
+    # A container left with one child after filtering adds nothing: we drop
+    # it, otherwise the restore would create a nesting level the user did
+    # not have.
     if len(children) == 1 and node.get("layout") in ("splith", "splitv"):
         return children[0]
 
@@ -181,12 +181,12 @@ def serialize(node):
 
 def save():
     if os.path.exists(LOCK_FILE):
-        print("restauration en cours — sauvegarde ignorée", file=sys.stderr)
+        print("restore in progress, save skipped", file=sys.stderr)
         return 0
 
     tree = get_tree()
     if not tree:
-        print("sway ne répond pas", file=sys.stderr)
+        print("sway does not answer", file=sys.stderr)
         return 1
 
     workspaces = []
@@ -204,9 +204,9 @@ def save():
             if not tiled and not floating:
                 continue
 
-            # `serialize` renvoie le contenu du workspace ; si c'est une fenêtre
-            # unique, on l'enveloppe pour que la restauration ait toujours la
-            # même forme à traiter.
+            # `serialize` returns the content of the workspace; if it is a
+            # single window, we wrap it so the restore always gets the same
+            # shape to handle.
             if tiled and tiled["type"] == "window":
                 tiled = {"type": "container", "layout": ws.get("layout") or "splith",
                          "children": [tiled]}
@@ -229,15 +229,15 @@ def save():
     }
 
     os.makedirs(STATE_DIR, exist_ok=True)
-    # Écriture atomique : la sauvegarde tourne en boucle pendant que la session
-    # vit, et un fichier lu à mi-chemin serait un fichier perdu.
+    # Atomic write: the save runs in a loop while the session lives, and a
+    # file read half-way would be a lost file.
     tmp = STATE_FILE + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(state, fh, ensure_ascii=False, indent=1)
     os.replace(tmp, STATE_FILE)
 
     count = sum(count_windows(ws) for ws in workspaces)
-    print("session enregistrée : %d fenêtres sur %d bureaux"
+    print("session saved: %d windows on %d workspaces"
           % (count, len(workspaces)), file=sys.stderr)
     return 0
 
@@ -260,10 +260,10 @@ def count_windows(ws):
     return total
 
 
-# --- Restauration ------------------------------------------------------------
+# --- Restore --------------------------------------------------------------------
 
 def current_ids():
-    """Identifiants de tous les conteneurs de fenêtre présents."""
+    """Ids of all window containers present."""
     ids = set()
 
     def walk(node):
@@ -279,12 +279,12 @@ def current_ids():
 
 
 def launch(window):
-    """Lance une application et attend que SA fenêtre apparaisse.
+    """Starts an app and waits for ITS window to appear.
 
-    L'attente n'est pas un confort : sway pose chaque fenêtre sur le bureau
-    visible au moment où elle apparaît, et l'insère à côté de celle qui a le
-    focus. Enchaîner deux lancements sans attendre suffit à obtenir un arbre
-    dans le désordre, ou des fenêtres sur le mauvais bureau.
+    Waiting is not a comfort: sway puts each window on the workspace visible
+    when it appears, and inserts it next to the focused one. Chaining two
+    launches without waiting is enough to get a tree out of order, or
+    windows on the wrong workspace.
     """
     before = current_ids()
 
@@ -292,14 +292,14 @@ def launch(window):
               "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
     cwd = window.get("cwd")
     if cwd and os.path.isdir(cwd):
-        # Le répertoire courant est hérité : inutile de connaître l'option de
-        # chaque terminal (`--working-directory` et ses variantes).
+        # The working directory is inherited: no need to know the option of
+        # each terminal (`--working-directory` and its variants).
         kwargs["cwd"] = cwd
 
     try:
         subprocess.Popen(window["cmd"], **kwargs)
     except OSError as exc:
-        print("échec du lancement de %s : %s" % (window["cmd"][0], exc),
+        print("failed to start %s: %s" % (window["cmd"][0], exc),
               file=sys.stderr)
         window["_id"] = None
         return
@@ -312,16 +312,16 @@ def launch(window):
             window["_id"] = new.pop()
             return
 
-    print("fenêtre jamais apparue : %s" % " ".join(window["cmd"]), file=sys.stderr)
+    print("window never appeared: %s" % " ".join(window["cmd"]), file=sys.stderr)
     window["_id"] = None
 
 
 def witness(node):
-    """Première fenêtre du sous-arbre, et sa distance au nœud.
+    """First window of the subtree, and its depth below the node.
 
-    C'est le repère qui permet de retrouver un conteneur après coup : sway
-    n'expose pas d'identifiant pour les conteneurs qu'on vient de créer, mais on
-    peut toujours focaliser une fenêtre connue et remonter de N niveaux.
+    That is the landmark to find a container afterwards: sway exposes no id
+    for containers just created, but we can always focus a known window
+    and go up N levels.
     """
     depth = 0
     while node["type"] == "container":
@@ -333,8 +333,8 @@ def witness(node):
 
 
 def focus_container(node):
-    """Place le focus sur ce nœud, fenêtre ou conteneur. Renvoie False si la
-    fenêtre témoin n'a jamais pu être ouverte."""
+    """Puts the focus on this node, window or container. Returns False if
+    the landmark window could never be opened."""
     leaf, depth = witness(node)
     if not leaf or not leaf.get("_id"):
         return False
@@ -349,10 +349,10 @@ SPLIT_OF = {"splith": "splith", "splitv": "splitv",
 
 
 def build(node, pending_layouts):
-    """Reconstruit un sous-arbre. Les dispositions en onglets et en pile sont
-    mises de côté et appliquées à la fin : les poser au fur et à mesure
-    déplacerait le focus de façon difficile à suivre, alors qu'après coup on
-    retrouve chaque conteneur par sa fenêtre témoin."""
+    """Rebuilds a subtree. Tabbed and stacked layouts are put aside and
+    applied at the end: setting them along the way would move the focus in
+    ways hard to follow, while afterwards each container is found through
+    its landmark window."""
     if node["type"] == "window":
         launch(node)
         return
@@ -366,8 +366,8 @@ def build(node, pending_layouts):
     for index, child in enumerate(children[1:]):
         previous = children[index]
         if not focus_container(previous):
-            # Le frère précédent n'a pas pu s'ouvrir : on continue quand même,
-            # la fenêtre suivante se posera où sway voudra plutôt que nulle part.
+            # The previous sibling could not open: carry on anyway, the next
+            # window will land where sway wants rather than nowhere.
             build(child, pending_layouts)
             continue
         if index == 0:
@@ -380,7 +380,7 @@ def build(node, pending_layouts):
 
 def restore():
     if not os.path.exists(STATE_FILE):
-        print("aucune session enregistrée", file=sys.stderr)
+        print("no saved session", file=sys.stderr)
         return 0
 
     with open(STATE_FILE, encoding="utf-8") as fh:
@@ -395,9 +395,8 @@ def restore():
             if ws.get("tiled"):
                 build(ws["tiled"], pending_layouts)
 
-            # Du plus profond au plus haut : appliquer d'abord la disposition
-            # d'un conteneur extérieur changerait la profondeur de ceux qu'il
-            # contient.
+            # Deepest first: applying the layout of an outer container first
+            # would change the depth of the ones it holds.
             for node in reversed(pending_layouts):
                 if focus_container(node):
                     cmd("layout %s" % node["layout"])
@@ -426,12 +425,12 @@ def restore():
     if state.get("focused"):
         cmd("workspace %s" % state["focused"])
 
-    print("session restaurée (enregistrée le %s)"
+    print("session restored (saved on %s)"
           % state.get("saved_at", "?"), file=sys.stderr)
     return 0
 
 
-# --- Entrée ------------------------------------------------------------------
+# --- Entry ----------------------------------------------------------------------
 
 def main():
     action = sys.argv[1] if len(sys.argv) > 1 else "save"
@@ -446,7 +445,7 @@ def main():
                 os.unlink(path)
             except OSError:
                 pass
-        print("session oubliée", file=sys.stderr)
+        print("session forgotten", file=sys.stderr)
         return 0
     if action == "autosave":
         time.sleep(AUTOSAVE_FIRST_DELAY)

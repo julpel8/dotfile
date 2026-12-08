@@ -1,16 +1,21 @@
 #!/usr/bin/env bash
-# Nouvelle tâche TaskNotes : titre demandé par rofi, note écrite directement
-# dans le vault (~/notes, synchronisé par Syncthing). Obsidian/TaskNotes la
-# pousse ensuite dans Baïkal et pose caldav_uid.
+# New TaskNotes task: title asked by rofi, note written straight into the
+# vault (~/notes, synced by Syncthing). Obsidian/TaskNotes then pushes it
+# to the CalDAV server and sets caldav_uid.
 set -uo pipefail
+
+case ${LANG:-} in
+    fr*) PROMPT="Tâche"; CREATED="Tâche créée" ;;
+    *)   PROMPT="Task";  CREATED="Task created" ;;
+esac
 
 DIR="$HOME/notes/TaskNotes/Tasks"
 
-title=$(rofi -dmenu -p "Tâche" -lines 0 </dev/null)
+title=$(rofi -dmenu -p "$PROMPT" -lines 0 </dev/null)
 title=$(printf '%s' "$title" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
 [ -z "$title" ] && exit 0
 
-# Nom de fichier : titre sans caractères interdits ; suffixe si déjà pris.
+# File name: title without forbidden characters; suffix if already taken.
 name=$(printf '%s' "$title" | tr -d '/\\:*?"<>|#^[]')
 file="$DIR/$name.md"
 n=2
@@ -32,4 +37,4 @@ tags:
 ---
 NOTE
 
-notify-send "Tâche créée" "$title"
+notify-send "$CREATED" "$title"

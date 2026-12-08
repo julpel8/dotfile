@@ -1,15 +1,15 @@
 {{ if .sway -}}
 #!/usr/bin/env bash
-# 30-fonts — JetBrainsMono Nerd Font dans ~/.local/share/fonts.
+# 30-fonts: JetBrainsMono Nerd Font in ~/.local/share/fonts.
 #
-# Pourquoi pas le gestionnaire de paquets : les polices y sont découpées
-# différemment sur chaque distribution (Fedora sépare fontawesome-free et
-# -brands, Debian n'a qu'un fonts-font-awesome souvent en retard d'une version
-# majeure), et aucune ne fournit la variante Nerd Font. Une archive amont donne
-# la MÊME version partout, sans sudo.
+# Why not the package manager: fonts are split differently on each
+# distribution (Fedora splits fontawesome-free and -brands, Debian only has
+# a fonts-font-awesome often one major version behind), and none ships the
+# Nerd Font variant. An upstream archive gives the SAME version everywhere,
+# without sudo.
 #
-# Idempotent : si le marqueur de version correspond déjà, le script ne
-# télécharge rien.
+# Idempotent: if the version stamp already matches, the script downloads
+# nothing.
 
 set -uo pipefail
 
@@ -34,54 +34,53 @@ run() {
 }
 
 if [[ -f "$STAMP" && "$(cat "$STAMP")" == "$VERSION" ]]; then
-    log OK "JetBrainsMono Nerd Font $VERSION déjà installée"
+    log OK "JetBrainsMono Nerd Font $VERSION already installed"
     exit 0
 fi
 
 if [[ "$DRYRUN" == "1" ]]; then
-    log DRY "télécharger et installer JetBrainsMono Nerd Font $VERSION -> $FONTDIR"
+    log DRY "download and install JetBrainsMono Nerd Font $VERSION -> $FONTDIR"
     exit 0
 fi
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-log INFO "téléchargement de JetBrainsMono Nerd Font $VERSION"
+log INFO "downloading JetBrainsMono Nerd Font $VERSION"
 if ! curl -fsSL -o "$TMP/JetBrainsMono.zip" "$URL"; then
-    log ERROR "téléchargement impossible : $URL"
+    log ERROR "download failed: $URL"
     exit 1
 fi
 
-# Vérification d'intégrité. SHA-256.txt couvre toutes les archives de la
-# release ; on n'en extrait que notre ligne. Un miroir d'entreprise ou un
-# portail captif qui renvoie une page HTML est ainsi attrapé ici plutôt que
-# par un unzip qui échoue plus loin sans expliquer pourquoi.
+# Integrity check. SHA-256.txt covers every archive of the release; we only
+# take our line. A corporate mirror or captive portal returning an HTML page
+# is caught here rather than by an unzip failing later without saying why.
 if curl -fsSL -o "$TMP/SHA-256.txt" \
         "https://github.com/ryanoasis/nerd-fonts/releases/download/${VERSION}/SHA-256.txt"; then
     EXPECTED="$(awk '$2 ~ /(^|\/)JetBrainsMono\.zip$/ { print $1; exit }' "$TMP/SHA-256.txt")"
     ACTUAL="$(sha256sum "$TMP/JetBrainsMono.zip" | cut -d' ' -f1)"
     if [[ -z "$EXPECTED" ]]; then
-        log WARN "JetBrainsMono.zip absent de SHA-256.txt — vérification sautée"
+        log WARN "JetBrainsMono.zip missing from SHA-256.txt, check skipped"
     elif [[ "$EXPECTED" != "$ACTUAL" ]]; then
-        log ERROR "empreinte incorrecte : attendu $EXPECTED, obtenu $ACTUAL"
+        log ERROR "wrong checksum: expected $EXPECTED, got $ACTUAL"
         exit 1
     else
-        log OK "empreinte vérifiée"
+        log OK "checksum verified"
     fi
 else
-    log WARN "SHA-256.txt indisponible — vérification sautée"
+    log WARN "SHA-256.txt unavailable, check skipped"
 fi
 
 if ! unzip -q -o "$TMP/JetBrainsMono.zip" -d "$TMP/extract"; then
-    log ERROR "archive illisible"
+    log ERROR "unreadable archive"
     exit 1
 fi
 
-# On ne garde que deux des trois variantes livrées :
-#   *NerdFont-*      icônes à leur largeur naturelle -> barre, lanceur, sway
-#   *NerdFontMono-*  icônes ramenées à une cellule   -> terminal
-# La troisième (*NerdFontPropo-*) rend le texte proportionnel : inutile ici, et
-# elle piégerait un fc-match en fournissant une famille de plus.
+# We keep only two of the three shipped variants:
+#   *NerdFont-*      icons at natural width -> bar, launcher, sway
+#   *NerdFontMono-*  icons shrunk to a cell -> terminal
+# The third (*NerdFontPropo-*) makes text proportional: useless here, and it
+# would trap fc-match by adding one more family.
 mkdir -p "$FONTDIR"
 rm -f "$FONTDIR"/*.ttf
 COUNT=0
@@ -92,24 +91,24 @@ done < <(find "$TMP/extract" -type f \
     \( -name 'JetBrainsMonoNerdFont-*.ttf' -o -name 'JetBrainsMonoNerdFontMono-*.ttf' \) -print0)
 
 if [[ "$COUNT" -eq 0 ]]; then
-    log ERROR "aucun fichier de police trouvé dans l'archive — nommage amont changé ?"
+    log ERROR "no font file found in the archive, upstream naming changed?"
     exit 1
 fi
 
 echo "$VERSION" > "$STAMP"
-log OK "$COUNT fichiers installés dans $FONTDIR"
+log OK "$COUNT files installed in $FONTDIR"
 
-# Sans ce cache, les applications déjà lancées ET les nouvelles continuent de
-# ne pas voir la police.
+# Without this cache, apps already running AND new ones still do not see
+# the font.
 run fc-cache -f "$FONTDIR" >/dev/null
-log OK "cache fontconfig régénéré"
+log OK "fontconfig cache rebuilt"
 
-# Garde-fou : Alacritty n'a pas de liste de repli, une substitution silencieuse
-# rendrait le terminal proportionnel.
+# Safety net: Alacritty has no fallback list, a silent substitution would
+# make the terminal proportional.
 MATCH="$(fc-match -f '%{family[0]}' 'JetBrainsMono Nerd Font Mono' 2>/dev/null)"
 if [[ "$MATCH" != "JetBrainsMono Nerd Font Mono" ]]; then
-    log WARN "fc-match renvoie « $MATCH » au lieu de la police attendue"
+    log WARN "fc-match returns \"$MATCH\" instead of the expected font"
 fi
 
-log INFO "terminé."
+log INFO "done."
 {{ end -}}

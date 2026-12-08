@@ -1,13 +1,13 @@
-# Gigavolt Light : version claire faite à la main de Gigavolt (Aidan Swope),
-# qui n'existe qu'en sombre dans tinted-theming/schemes.
-# Gris inversés (fond clair, texte foncé), teintes gardées mais foncées pour
-# rester lisibles sur fond clair.
-# base00 fond · base01 fond relevé · base02 sélection · base03 commentaires
-# base04 texte discret · base05 texte · base06/07 texte fort
-# base08 rouge · base09 orange · base0A jaune · base0B vert · base0C cyan
-# base0D bleu (accent) · base0E violet · base0F brun/divers
+# Gigavolt Light: hand-made light version of Gigavolt (Aidan Swope), which
+# only exists in dark in tinted-theming/schemes.
+# Greys inverted (light background, dark text), hues kept but darkened to
+# stay readable on a light background.
+# base00 background · base01 raised background · base02 selection · base03 comments
+# base04 muted text · base05 text · base06/07 strong text
+# base08 red · base09 orange · base0A yellow · base0B green · base0C cyan
+# base0D blue (accent) · base0E purple · base0F brown/misc
 scheme: "Gigavolt Light"
-author: "Julien Pelletier, d'après Gigavolt d'Aidan Swope"
+author: "Julien Pelletier, after Gigavolt by Aidan Swope"
 base00: "f4f5fb"
 base01: "e3e5f0"
 base02: "cfd2e4"

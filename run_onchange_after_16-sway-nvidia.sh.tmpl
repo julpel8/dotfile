@@ -1,19 +1,19 @@
 {{ if .sway -}}
 #!/usr/bin/env bash
-# 16-sway-nvidia — entrée de session « Sway (Nvidia) » pour l'écran de
-# connexion, sur les machines au pilote Nvidia propriétaire (grospc).
+# 16-sway-nvidia: "Sway (Nvidia)" session entry for the login screen, on
+# machines with the proprietary Nvidia driver.
 #
-# sway refuse de démarrer avec ce pilote : « Proprietary Nvidia drivers are in
-# use! … launch with --unsupported-gpu ». L'entrée fournie par le paquet lance
-# `sway` tout court, donc la session s'ouvre et retombe aussitôt sur l'écran de
-# connexion. On en ajoute une seconde qui passe le drapeau.
+# sway refuses to start with that driver: "Proprietary Nvidia drivers are
+# in use! … launch with --unsupported-gpu". The entry shipped by the package
+# runs plain `sway`, so the session opens and falls straight back to the
+# login screen. We add a second one that passes the flag.
 #
-# WLR_NO_HARDWARE_CURSORS=1 : sans lui, le pointeur reste souvent invisible
-# avec le pilote Nvidia.
+# WLR_NO_HARDWARE_CURSORS=1: without it, the pointer often stays invisible
+# with the Nvidia driver.
 #
-# GDM ne lit les sessions que dans /usr/share/wayland-sessions, d'où sudo.
-# Rien n'est fait sans /proc/driver/nvidia : les autres machines sway gardent
-# la seule entrée du paquet.
+# GDM only reads sessions in /usr/share/wayland-sessions, hence sudo.
+# Nothing is done without /proc/driver/nvidia: other sway machines keep
+# only the package entry.
 
 set -uo pipefail
 
@@ -34,30 +34,30 @@ run() {
 }
 
 if [[ ! -e /proc/driver/nvidia/version ]]; then
-    log INFO "pas de pilote Nvidia propriétaire — étape ignorée"
+    log INFO "no proprietary Nvidia driver, step skipped"
     exit 0
 fi
 
 read -r -d '' WANT <<'EOF'
-# Posé par chezmoi (run_onchange_after_16-sway-nvidia.sh.tmpl). Ne pas éditer ici.
+# Set by chezmoi (run_onchange_after_16-sway-nvidia.sh.tmpl). Do not edit here.
 [Desktop Entry]
 Name=Sway (Nvidia)
-Comment=sway avec --unsupported-gpu, pour le pilote Nvidia propriétaire
+Comment=sway with --unsupported-gpu, for the proprietary Nvidia driver
 Exec=env WLR_NO_HARDWARE_CURSORS=1 sway --unsupported-gpu
 Type=Application
 DesktopNames=sway
 EOF
 
 if [[ -f "$SESSION" ]] && [[ "$(cat "$SESSION")" == "$WANT" ]]; then
-    log OK "session déjà en place : $SESSION"
+    log OK "session already in place: $SESSION"
     exit 0
 fi
 
 run sudo install -d -m 0755 "$(dirname "$SESSION")"
 if [[ "$DRYRUN" == "1" ]]; then
-    log DRY "écrirait $SESSION"
+    log DRY "would write $SESSION"
 else
     printf '%s\n' "$WANT" | sudo tee "$SESSION" >/dev/null
 fi
-log OK "session posée : $SESSION — choisir « Sway (Nvidia) » à la connexion"
+log OK "session written: $SESSION, pick \"Sway (Nvidia)\" at login"
 {{ end -}}

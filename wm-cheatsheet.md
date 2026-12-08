@@ -1,170 +1,168 @@
-# Sway — antisèche
+# Sway cheat sheet
 
-`Win` = touche Super · `Maj` = Shift · quitter cette aide avec `q`.
+`Win` = Super key · quit this help with `q`.
 
-## Applications et session
+## Apps and session
 
-| Raccourci | Action |
+| Shortcut | Action |
 |---|---|
 | `Win` + `T` | Terminal |
-| `Win` + `Espace` | Lanceur d'applications |
-| `Win` + `Maj` + `D` | Lancer une commande |
-| `Win` + `Tab` | Chercher parmi les fenêtres ouvertes |
-| `Win` + `Maj` + `Q` | Fermer la fenêtre |
-| `Win` + `Maj` + `V` | Historique du presse-papier |
-| `Win` + `Maj` + `X` | Verrouiller l'écran |
-| `Win` + `Maj` + `E` | Déconnexion, veille, redémarrage ou arrêt |
-| `Win` + `Maj` + `C` ou `R` | Recharger Sway |
-| `Win` + `F1` | Afficher cette aide |
+| `Win` + `Space` | App launcher |
+| `Win` + `Shift` + `D` | Run a command |
+| `Win` + `Tab` | Search open windows |
+| `Win` + `Shift` + `Q` | Close the window |
+| `Win` + `Shift` + `V` | Clipboard history |
+| `Win` + `Shift` + `X` | Lock the screen |
+| `Win` + `Shift` + `E` | Log out, suspend, restart or power off |
+| `Win` + `Shift` + `C` or `R` | Reload Sway |
+| `Win` + `F1` | Show this help |
 
-## Organisation des fenêtres
+## Arranging windows
 
-### Le modèle : des groupes emboîtés
+### The model: nested groups
 
-Un bureau n'est pas une grille libre, c'est un **arbre**. Chaque bureau contient
-un groupe, qui contient des fenêtres — et un groupe peut en contenir un autre.
-Un groupe s'affiche de quatre façons : en **colonnes** (côte à côte), en
-**lignes** (empilées), en **onglets** ou en **pile**. Une colonne, une ligne et
-un jeu d'onglets sont donc la même chose vue autrement ; c'est pour ça que
-`Win`+`W` ou `Win`+`S` transforment une disposition sans rien déplacer.
+A workspace is not a free grid, it is a **tree**. Each workspace holds a group,
+which holds windows, and a group can hold another group. A group shows in four
+ways: as **columns** (side by side), **rows** (stacked), **tabs** or a
+**stack**. A column, a row and a set of tabs are the same thing seen
+differently; that is why `Win`+`W` or `Win`+`S` change a layout without moving
+anything.
 
-Le point qui bloque le plus souvent : **`Win`+`B` et `Win`+`V` ne déplacent
-rien**. Ils arment la direction dans laquelle la **prochaine** fenêtre viendra
-se poser à côté de celle qui a le focus, en créant au passage un groupe autour
-d'elle. Ouvrir un terminal après `Win`+`V`, c'est dire « celui-là en dessous de
-celui-ci », et les deux forment désormais un groupe qu'on peut manipuler
-d'un bloc.
+The point that most often gets in the way: **`Win`+`B` and `Win`+`V` move
+nothing**. They set the side where the **next** window will land next to the
+focused one, and create a group around it on the way. Opening a terminal after
+`Win`+`V` means "this one below that one", and the two now form a group you can
+handle as one block.
 
-D'où la manœuvre de base, toujours la même :
+Hence the basic move, always the same:
 
-1. `Win`+`A` autant de fois qu'il faut pour sélectionner le groupe visé — le
-   cadre coloré montre ce qui est sélectionné, `Win`+`Maj`+`A` redescend ;
-2. `Win`+`W`, `Win`+`S` ou `Win`+`E` pour changer son affichage.
+1. `Win`+`A` as many times as needed to select the target group (the coloured
+   frame shows what is selected; `Win`+`Shift`+`A` goes back down);
+2. `Win`+`W`, `Win`+`S` or `Win`+`E` to change how it shows.
 
-### Un exemple complet
+### A full example
 
-Éditeur à gauche, deux terminaux empilés à droite :
-
-| | |
-|---|---|
-| `Win`+`T` | un terminal, seul sur le bureau |
-| `Win`+`B` puis ouvrir l'éditeur | il se pose à droite : deux colonnes |
-| focus sur le terminal, `Win`+`V` | la prochaine ira **sous** lui |
-| `Win`+`T` | deuxième terminal dessous : la colonne gauche est un groupe de deux |
-| `Win`+`A` | sélectionne ce groupe de deux |
-| `Win`+`W` | il passe en onglets, l'éditeur ne bouge pas |
-
-### Naviguer et déplacer
-
-Les flèches et `H` `J` `K` `L` sont interchangeables.
-
-| Raccourci | Action |
-|---|---|
-| `Win` + direction | Sélectionner la fenêtre voisine |
-| `Win` + `Maj` + direction | Déplacer la fenêtre |
-| `Win` + `A` | Sélectionner le groupe parent |
-| `Win` + `Maj` + `A` | Redescendre dans le groupe |
-| `Win` + `F` | Activer ou quitter le plein écran |
-
-Déplacer une fenêtre la fait d'abord bouger **dans son groupe** ; poussée
-au-delà du bord, elle en sort et rejoint le groupe du dessus. C'est la façon
-normale de défaire un groupement.
-
-### Construire une disposition
-
-| Raccourci | Action |
-|---|---|
-| `Win` + `B` | Placer la prochaine fenêtre à droite |
-| `Win` + `V` | Placer la prochaine fenêtre en dessous |
-| `Win` + `E` | Alterner lignes et colonnes |
-| `Win` + `W` | Mettre le groupe en onglets |
-| `Win` + `S` | Mettre le groupe en pile |
-| `Win` + `M` | Fenêtre active en grand à gauche, les autres en colonne à droite |
-
-`B` et `V` visent la fenêtre qui **va** s'ouvrir ; `E`, `W` et `S` agissent sur
-le groupe **déjà** là. Si `W` ou `S` semble tout avaler d'un coup, c'est qu'un
-groupe trop haut était sélectionné : `Win`+`Maj`+`A` pour redescendre, et
-recommencer.
-
-`Win`+`M` range tout le bureau d'un coup : la fenêtre active prend les trois
-quarts de gauche, les autres s'empilent dans une colonne étroite à droite.
-C'est un geste ponctuel, pas un mode — sway retuile comme d'habitude ensuite,
-et rappuyer sur `Win`+`M` sur une autre fenêtre la fait passer en grand à son
-tour, en gardant la largeur si tu l'as réglée à la main.
-
-### Flottant, tiroir et taille
-
-| Raccourci | Action |
-|---|---|
-| `Win` + `Maj` + `G` | Basculer tuilé ↔ flottant |
-| `Win` + `G` | Passer le focus entre tuilé et flottant |
-| `Win` + `Maj` + `P` | Ranger la fenêtre dans le tiroir |
-| `Win` + `P` | Afficher ou masquer le tiroir |
-| `Win` + `Ctrl` + `P` | Sortir la fenêtre du tiroir et la remettre en mode tuilé |
-| `Win` + `Ctrl` + flèche | Redimensionner de 60 px |
-| `Win` + `R`, puis directions | Mode redimensionnement ; sortir avec `Entrée` ou `Échap` |
-| `Win` + glisser clic gauche | Déplacer une fenêtre flottante |
-| `Win` + glisser clic droit | Redimensionner à la souris |
-
-## Bureaux
-
-| Raccourci | Action |
-|---|---|
-| `Win` + `1`…`0` | Aller au bureau 1…10 |
-| `Win` + `Maj` + `1`…`0` | Y envoyer la fenêtre |
-| `Win` + `Échap` | Revenir au bureau précédent (aller-retour) |
-
-Sur le clavier AZERTY, utilise directement la rangée `&` `é` `"`… sans `Maj` pour
-changer de bureau.
-
-## Plusieurs écrans
-
-Ces quatre raccourcis sont sur `H` et `L` **et pas sur les flèches** : `Win` +
-`Ctrl` + flèche redimensionne déjà la fenêtre. C'est le seul endroit où les
-deux ne sont pas interchangeables.
-
-| Raccourci | Action |
-|---|---|
-| `Win` + `Ctrl` + `H` / `L` | Passer le focus à l'écran voisin |
-| `Win` + `Ctrl` + `Maj` + `H` / `L` | Y envoyer le bureau courant, avec tout ce qu'il contient |
-
-La disposition des écrans est rétablie automatiquement au branchement par
-kanshi. Pour ajouter une configuration — écran externe, capot fermé — relever le
-nom de la sortie avec `swaymsg -t get_outputs`, puis décommenter et compléter le
-profil correspondant dans `~/.config/kanshi/config`. `wdisplays` reste là pour
-un réglage ponctuel qu'on ne veut pas garder.
-
-## Captures et touches matérielles
-
-| Raccourci | Action |
-|---|---|
-| `Impr. écran` | Écran → presse-papier |
-| `Maj` + `Impr. écran` | Zone → presse-papier |
-| `Win` + `Impr. écran` | Fenêtre active → presse-papier |
-| `Ctrl` + `Impr. écran` | Écran → `~/Images` |
-| `Ctrl` + `Maj` + `Impr. écran` | Zone → `~/Images` |
-| `Win` + `Maj` + `Impr. écran` | Démarrer / arrêter un enregistrement vidéo |
-| `Win` + `Ctrl` + `Maj` + `Impr. écran` | Idem, sur une zone choisie |
-
-L'enregistrement s'arrête avec **le même raccourci** que celui qui l'a lancé, et
-le fichier part dans `~/Vidéos`. Ne pas tuer wf-recorder autrement : il doit
-finir d'écrire le fichier, sinon la vidéo est illisible.
-
-Les touches dédiées gèrent volume, micro, luminosité et lecture multimédia, avec
-une jauge à l'écran (SwayOSD).
-
-## Veille et session
+Editor on the left, two stacked terminals on the right:
 
 | | |
 |---|---|
-| Fermeture du capot | Verrouille l'écran |
-| 5 min d'inactivité | Verrouille l'écran |
-| 10 min | Éteint l'écran |
+| `Win`+`T` | a terminal, alone on the workspace |
+| `Win`+`B`, then open the editor | it lands on the right: two columns |
+| focus the terminal, `Win`+`V` | the next one goes **below** it |
+| `Win`+`T` | second terminal below: the left column is a group of two |
+| `Win`+`A` | selects that group of two |
+| `Win`+`W` | it turns into tabs, the editor does not move |
 
-Pour regarder une vidéo sans être interrompu, cliquer l'**œil** dans la barre :
-tant qu'il est ouvert et coloré, ni le verrouillage ni l'extinction ne se
-déclenchent. Il revient à l'état normal au redémarrage de la barre — donc aussi
-au passage en mode nuit.
+### Navigate and move
 
-Brancher une clé USB la monte toute seule (udiskie) et une notification dit où.
+Arrows and `H` `J` `K` `L` work the same.
 
+| Shortcut | Action |
+|---|---|
+| `Win` + direction | Select the neighbour window |
+| `Win` + `Shift` + direction | Move the window |
+| `Win` + `A` | Select the parent group |
+| `Win` + `Shift` + `A` | Go back down into the group |
+| `Win` + `F` | Fullscreen on or off |
+
+Moving a window first moves it **inside its group**; pushed past the edge, it
+leaves the group and joins the one above. That is the normal way to undo a
+grouping.
+
+### Build a layout
+
+| Shortcut | Action |
+|---|---|
+| `Win` + `B` | Next window opens on the right |
+| `Win` + `V` | Next window opens below |
+| `Win` + `E` | Switch between rows and columns |
+| `Win` + `W` | Turn the group into tabs |
+| `Win` + `S` | Turn the group into a stack |
+| `Win` + `M` | Active window wide on the left, the others in a column on the right |
+
+`B` and `V` target the window that **will** open; `E`, `W` and `S` act on the
+group **already** there. If `W` or `S` seems to swallow everything at once, a
+group too high up was selected: `Win`+`Shift`+`A` to go back down, and try
+again.
+
+`Win`+`M` tidies the whole workspace at once: the active window takes the left
+three quarters, the others stack in a narrow column on the right. It is a
+one-off move, not a mode: sway tiles as usual afterwards, and pressing `Win`+`M`
+again on another window makes it the big one in turn, keeping the width if you
+set it by hand.
+
+### Floating, drawer and size
+
+| Shortcut | Action |
+|---|---|
+| `Win` + `Shift` + `G` | Toggle tiled ↔ floating |
+| `Win` + `G` | Move focus between tiled and floating |
+| `Win` + `Shift` + `P` | Put the window in the drawer |
+| `Win` + `P` | Show or hide the drawer |
+| `Win` + `Ctrl` + `P` | Take the window out of the drawer, back to tiling |
+| `Win` + `Ctrl` + arrow | Resize by 60 px |
+| `Win` + `R`, then directions | Resize mode; leave with `Enter` or `Esc` |
+| `Win` + left-click drag | Move a floating window |
+| `Win` + right-click drag | Resize with the mouse |
+
+## Workspaces
+
+| Shortcut | Action |
+|---|---|
+| `Win` + `1`…`0` | Go to workspace 1…10 |
+| `Win` + `Shift` + `1`…`0` | Send the window there |
+| `Win` + `Esc` | Back to the previous workspace (back and forth) |
+
+On an AZERTY keyboard, use the `&` `é` `"`… row directly, without `Shift`, to
+change workspace.
+
+## Several screens
+
+These shortcuts are on `H` and `L` **and not on the arrows**: `Win` + `Ctrl` +
+arrow already resizes the window. It is the only place where the two are not
+the same.
+
+| Shortcut | Action |
+|---|---|
+| `Win` + `Ctrl` + `H` / `L` | Move focus to the neighbour screen |
+| `Win` + `Ctrl` + `Shift` + `H` / `L` | Send the current workspace there, with all it holds |
+
+kanshi restores the screen layout when a screen is plugged in. To add a setup
+(external screen, lid closed), read the output name with
+`swaymsg -t get_outputs`, then uncomment and fill in the matching profile in
+`~/.config/kanshi/config`. `wdisplays` stays there for a one-off setting you do
+not want to keep.
+
+## Screenshots and hardware keys
+
+| Shortcut | Action |
+|---|---|
+| `Print` | Screen → clipboard |
+| `Shift` + `Print` | Area → clipboard |
+| `Win` + `Print` | Active window → clipboard |
+| `Ctrl` + `Print` | Screen → Pictures folder |
+| `Ctrl` + `Shift` + `Print` | Area → Pictures folder |
+| `Win` + `Shift` + `Print` | Start / stop a video recording |
+| `Win` + `Ctrl` + `Shift` + `Print` | Same, on a chosen area |
+
+Recording stops with **the same shortcut** that started it, and the file goes
+to the Videos folder. Do not kill wf-recorder another way: it must finish writing the
+file, otherwise the video is unreadable.
+
+Dedicated keys handle volume, mic, brightness and media playback, with an
+on-screen gauge (SwayOSD).
+
+## Idle and session
+
+| | |
+|---|---|
+| Closing the lid | Locks the screen |
+| 5 min idle | Locks the screen |
+| 10 min | Turns the screen off |
+
+To watch a video without interruption: "…" menu of the bar, "Block idle" row.
+While an orange eye shows next to the menu, neither locking nor screen-off
+happens. Same row to restore.
+
+Plugging in a USB stick mounts it by itself (udiskie) and a notification says
+where.

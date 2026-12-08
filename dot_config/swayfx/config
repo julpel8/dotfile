@@ -1,46 +1,46 @@
-# swayfx : effets visuels par-dessus la config sway habituelle.
-# Lu par la session « SwayFX (Nvidia) », qui lance swayfx avec
-# `-c ~/.config/swayfx/config`. Le sway d'Ubuntu ne lit que
-# ~/.config/sway/config, qui doit rester sans commande swayfx : sway les
-# refuse.
+# swayfx: visual effects on top of the usual sway config.
+# Read by the "SwayFX (Nvidia)" session, which starts swayfx with
+# `-c ~/.config/swayfx/config`. Ubuntu sway only reads
+# ~/.config/sway/config, which must stay free of swayfx commands: sway
+# rejects them.
 #
-# Binaire dans ~/.local/opt/swayfx, compilé par `swayfx-build`
-# (~/.local/bin, explications en tête du script).
+# Binary in ~/.local/opt/swayfx, built by `swayfx-build`
+# (~/.local/bin, details at the top of the script).
 include ~/.config/sway/config
 
-# Sans smart_gaps : la fenêtre seule (ou le bloc d'onglets) garde un écart
-# autour d'elle, donc ses coins ronds et son ombre se voient.
+# No smart_gaps: a lone window (or tab group) keeps a gap around it, so
+# its rounded corners and shadow show.
 smart_gaps off
 
-# Coins arrondis.
+# Rounded corners.
 corner_radius 10
 smart_corner_radius disable
 
-# Ombres portées : coupées.
+# Drop shadows: off.
 shadows disable
 shadow_blur_radius 20
 shadow_offset 0 4
 shadow_color #00000080
 shadow_inactive_color #00000040
 
-# Flou derrière les fenêtres transparentes (alacritty est à 0.95).
+# Blur behind transparent windows (alacritty is at 0.95).
 blur enable
 blur_xray disable
 blur_passes 2
 blur_radius 5
 
-# Fenêtres inactives un peu transparentes (script qui suit le focus ; valeur
-# en argument, 1 = opaque).
+# Inactive windows slightly transparent (script that follows the focus;
+# value as argument, 1 = opaque).
 exec ~/.config/swayfx/inactive-opacity.sh 0.85
 
-# Fenêtres inactives un peu assombries.
+# Inactive windows slightly dimmed.
 default_dim_inactive 0.1
 dim_inactive_colors.unfocused #000000FF
 dim_inactive_colors.urgent #900000FF
 
-# waybar : flou sous les îlots. blur_ignore_transparent : rien entre eux, où la
-# barre est transparente. Pas d'ombre : swayfx la dessinerait autour de toute
-# la largeur de la barre, îlots ou pas.
+# waybar: blur under the islands. blur_ignore_transparent: nothing between
+# them, where the bar is transparent. No shadow: swayfx would draw it around
+# the whole width of the bar, islands or not.
 layer_effects "waybar" {
     blur enable;
     blur_ignore_transparent enable;

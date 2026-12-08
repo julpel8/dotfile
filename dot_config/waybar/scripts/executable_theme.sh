@@ -1,47 +1,53 @@
 #!/usr/bin/env bash
-# Thème de couleurs de la session : deux modules Waybar et un raccourci.
+# Colour theme of the session: two Waybar modules and a shortcut.
 #
-# Deux thèmes mémorisés, un clair et un sombre (voir theme/palette.sh).
+# Two remembered themes, one light and one dark (see theme/palette.sh).
 #
-#   module palette (custom/theme), sur la variante affichée :
-#     clic gauche : thème SUIVANT de la variante, liste triée
-#     clic droit  : choisir dans la liste ; le bureau prend le thème de la
-#                   ligne survolée (aperçu), et Échap revient au thème de départ
-#   switch jour/nuit (custom/variant), et Maj+Alt+T :
-#     clic        : passer du thème clair au sombre, ou l'inverse
-#   le choix des thèmes (pick) passe par le menu « … » (menu.sh)
+#   palette module (custom/theme), on the shown variant:
+#     left click : NEXT theme of the variant, sorted list
+#     right click: choose from the list; the desktop takes the theme of the
+#                  selected row (preview), and Esc goes back to the start theme
+#   light/dark switch (custom/variant), and Ctrl+Win+N:
+#     click      : go from the light theme to the dark one, or back
+#   theme choice (pick) goes through the "…" menu (menu.sh)
 #
-# Les listes ne montrent que les thèmes de la variante affichée : clairs en
-# clair, sombres en sombre. Rien ne dépend du mode nuit, qui ne fait que
-# filtrer la lumière bleue (nightmode.sh). L'application passe par
-# apply-theme.sh (sway, waybar, rofi, alacritty, dunst, GTK), puis waybar se
-# rebâtit (SIGUSR2).
+# Lists only show themes of the shown variant: light ones in light, dark
+# ones in dark. Nothing depends on night mode, which only filters blue
+# light (nightmode.sh). Applying goes through apply-theme.sh (sway, waybar,
+# rofi, alacritty, dunst, GTK), then waybar rebuilds itself (SIGUSR2).
 set -uo pipefail
+
+t() { case ${LANG:-} in fr*) printf %s "$1" ;; *) printf %s "$2" ;; esac; }  # t FRENCH ENGLISH
 
 source "${XDG_CONFIG_HOME:-$HOME/.config}/theme/palette.sh"
 
 schemes_dir="${XDG_CONFIG_HOME:-$HOME/.config}/flavours/schemes"
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/theme"
 state_variant="$state_dir/variant"
-state_slot="$state_dir/theme-$THEME_VARIANT"    # thème de la variante affichée
+state_slot="$state_dir/theme-$THEME_VARIANT"    # theme of the shown variant
 apply_theme="${XDG_CONFIG_HOME:-$HOME/.config}/waybar/scripts/apply-theme.sh"
-# Nom affiché (échappé comme dans rofi) -> scheme, une ligne par thème, écrit
-# par pick et relu par preview.
+# Shown name (escaped as in rofi) -> scheme, one line per theme, written by
+# pick and read back by preview.
 pick_map="${XDG_RUNTIME_DIR:-/tmp}/theme-pick.tsv"
 recolor_lock="${XDG_RUNTIME_DIR:-/tmp}/theme-recolor.lock"
 
 ICON=$'\U000f03d8'      # palette
-ICON_LIGHT=$''    # soleil : thème clair affiché
-ICON_DARK=$''     # lune : thème sombre affiché
+ICON_LIGHT=$'\uf185'    # sun: light theme shown
+ICON_DARK=$'\uf186'     # moon: dark theme shown
 
-[[ "$THEME_VARIANT" == light ]] && label="clair" || label="sombre"
+# "Thème sombre" / "Dark theme": French puts the adjective after the noun.
+if [[ "$THEME_VARIANT" == light ]]; then
+    label="$(t clair light)"; title="$(t 'Thème clair' 'Light theme')"
+else
+    label="$(t sombre dark)"; title="$(t 'Thème sombre' 'Dark theme')"
+fi
 
 name_of() {
     sed -n "s/^scheme: *\"\(.*\)\"$/\1/p" "$schemes_dir/$1/$1.yaml" | head -1
 }
 
-# schemes — les schemes de la variante affichée, triés. Un seul awk pour tous
-# les fichiers (voir rows). Même calcul de luminosité que is_dark.
+# schemes: the schemes of the shown variant, sorted. One awk for all files
+# (see rows). Same brightness computation as is_dark.
 schemes() {
     local d s files=()
     for d in "$schemes_dir"/*/; do
@@ -66,16 +72,16 @@ schemes() {
     ' "${files[@]}" | sort
 }
 
-# rows <scheme-courant> <fichier-yaml>... — les lignes de la liste rofi, dans
-# l'ordre des fichiers donnés : un aperçu du thème (des blocs pleins, un par
-# couleur marquante, posés sur son fond), puis son nom lisible. Écrit aussi
-# $pick_map, pour que preview retrouve le scheme à partir du nom.
+# rows <current-scheme> <yaml-file>...: the rows of the rofi list, in the
+# order of the given files: a preview of the theme (solid blocks, one per
+# main colour, on its background), then its readable name. Also writes
+# $pick_map, so preview finds the scheme from the name.
 #
-# L'apostrophe est échappée en &#39; : preview reçoit la ligne entre
-# apostrophes, une apostrophe brute la couperait.
+# The apostrophe is escaped as &#39;: preview gets the row inside single
+# quotes, a raw apostrophe would cut it.
 #
-# Un seul awk pour tous les fichiers, et non un sed par scheme : à près de cent
-# palettes, l'ouverture de rofi prenait plus d'une seconde.
+# One awk for all files, not one sed per scheme: with nearly a hundred
+# palettes, opening rofi took more than a second.
 rows() {
     local cur="$1"; shift
     awk -v cur="$cur" -v map="$pick_map" '
@@ -115,21 +121,20 @@ rows() {
     ' "$@"
 }
 
-# apply <scheme> : pose le thème de la variante affichée en SYNCHRONE (rapide,
-# un fichier de texte), puis recolorise. L'état étant écrit avant tout, le
-# clic suivant lit toujours la valeur à jour, même en cadence rapide.
+# apply <scheme>: sets the theme of the shown variant SYNCHRONOUSLY (fast,
+# one text file), then recolours. Since the state is written first, the
+# next click always reads the current value, even at a fast pace.
 apply() {
     mkdir -p "$state_dir"
     echo "$1" > "$state_slot"
     recolor "$state_slot" "$1" 0
 }
 
-# recolor <fichier-état> <valeur> <délai> : recolorise après <délai>
-# secondes, et seulement si le fichier vaut encore <valeur>. Pendant l'aperçu,
-# flèche tenue, chaque ligne survolée lance un recolor : seul le dernier
-# passe. Le verrou empêche deux recolorations de se croiser. Session
-# détachée : le SIGUSR2 envoyé à waybar lui fait tuer ce qu'un de ses clics a
-# lancé.
+# recolor <state-file> <value> <delay>: recolours after <delay> seconds, and
+# only if the file still holds <value>. During preview, arrow held down,
+# each selected row starts a recolor: only the last one goes through. The
+# lock keeps two recolourings from crossing. Detached session: the SIGUSR2
+# sent to waybar makes it kill whatever one of its clicks started.
 recolor() {
     setsid sh -c '
         sleep "$3"
@@ -141,10 +146,10 @@ recolor() {
     disown 2>/dev/null || true
 }
 
-# preview <ligne rofi> : appelé par rofi à chaque changement de ligne. La
-# ligne arrive brute, balises comprises : le nom est ce qui suit le dernier
-# </span>, après la puce du thème courant. Ligne déjà affichée (celle de
-# l'ouverture) : rien à faire.
+# preview <rofi row>: called by rofi on each row change. The row comes raw,
+# tags included: the name is what follows the last </span>, after the
+# bullet of the current theme. Row already shown (the one at opening):
+# nothing to do.
 preview() {
     local name s
     name="${1##*</span>}"
@@ -165,26 +170,25 @@ cycle() {
         [[ "${lines[$i]}" == "$THEME_SCHEME" ]] && { idx="$i"; break; }
     done
     if (( idx >= 0 )); then
-        next="${lines[(idx + 1) % ${#lines[@]}]}"   # wrap en fin de liste
+        next="${lines[(idx + 1) % ${#lines[@]}]}"   # wrap at end of list
     else
-        next="${lines[0]}"                           # défaut inconnu -> premier
+        next="${lines[0]}"                           # unknown default -> first
     fi
     apply "$next"
 }
 
-# Rofi rend chaque ligne en balisage Pango (-markup-rows) et répond l'INDEX de
-# la ligne choisie (-format i) et non son texte : le texte porte des balises,
-# et le comparer pour retrouver le scheme serait fragile.
+# Rofi renders each row as Pango markup (-markup-rows) and returns the INDEX
+# of the chosen row (-format i), not its text: the text holds tags, and
+# matching it to find the scheme would be fragile.
 #
-# Aperçu : rofi lance preview à chaque changement de ligne
-# (-on-selection-changed), dès l'ouverture aussi. Pas de -hover-select :
-# survoler une ligne à la souris ne change pas le thème, seules les flèches
-# le font. La liste s'ouvre donc sur le thème courant, sinon le bureau
-# sauterait au premier thème. Échap ou clic ailleurs : retour au thème
-# de départ, ou au défaut si aucun n'était posé.
+# Preview: rofi runs preview on each row change (-on-selection-changed),
+# at opening too. No -hover-select: hovering a row with the mouse does not
+# change the theme, only arrows do. So the list opens on the current
+# theme, otherwise the desktop would jump to the first theme. Esc or click
+# elsewhere: back to the start theme, or to the default if none was set.
 #
-# pick tourne dans sa propre session (voir le case) : chaque aperçu recharge
-# waybar, qui tuerait sinon rofi avec le reste du groupe de son clic.
+# pick runs in its own session (see the case): each preview reloads waybar,
+# which would otherwise kill rofi with the rest of its click group.
 pick() {
     local cur idx s i sel=0 list=() files=()
     cur="$(cat "$state_slot" 2>/dev/null)"
@@ -196,7 +200,7 @@ pick() {
         [[ "${list[$i]}" == "$THEME_SCHEME" ]] && { sel="$i"; break; }
     done
     if ! idx="$(rows "$THEME_SCHEME" "${files[@]}" | \
-        rofi -dmenu -markup-rows -format i -no-custom -p "Thème $label" \
+        rofi -dmenu -markup-rows -format i -no-custom -p "$title" \
             -selected-row "$sel" \
             -on-selection-changed "'$0' preview '{entry}'")" \
         || ! [[ "$idx" =~ ^[0-9]+$ ]]; then
@@ -211,17 +215,17 @@ pick() {
     apply "${list[$idx]}"
 }
 
-# Fond d'écran par thème : un lien $wall_dir/<scheme> vers une image de
-# $wall_src. Pas de lien : apply-theme.sh pose le fond commun
+# Wallpaper per theme: a link $wall_dir/<scheme> to an image in $wall_src.
+# No link: apply-theme.sh sets the shared wallpaper
 # (~/.config/theme/wallpaper).
 #
-# wallpaper : liste rofi des images, même principe que pick. La ligne choisie
-# aux flèches s'affiche tout de suite (swaymsg, sans recolorer le reste).
-# Entrée garde l'image pour le thème affiché, « Fond commun » retire le lien,
-# Échap remet le fond d'avant.
+# wallpaper: rofi list of images, same idea as pick. The row chosen with
+# arrows shows at once (swaymsg, without recolouring the rest). Enter keeps
+# the image for the shown theme, "Shared wallpaper" removes the link, Esc
+# puts back the previous wallpaper.
 wall_dir="$state_dir/wallpapers"
 wall_src=/usr/share/backgrounds
-wall_default="Fond commun"
+wall_default="$(t 'Fond commun' 'Shared wallpaper')"
 
 wall_show() {
     local f="$1"
@@ -244,7 +248,7 @@ wallpaper() {
         [[ "${list[$i]}" == "$cur" ]] && { sel="$i"; break; }
     done
     if ! choice="$(printf '%s\n' "${list[@]}" | \
-        rofi -dmenu -no-custom -i -p "Fond $(name_of "$THEME_SCHEME")" \
+        rofi -dmenu -no-custom -i -p "$(t Fond Wallpaper) $(name_of "$THEME_SCHEME")" \
             -selected-row "$sel" \
             -on-selection-changed "'$0' wallpaper-preview '{entry}'")"; then
         wall_show "$wall_dir/$THEME_SCHEME"
@@ -259,7 +263,7 @@ wallpaper() {
     wall_show "$wall_dir/$THEME_SCHEME"
 }
 
-# toggle : passe à l'autre variante, avec le thème mémorisé pour elle.
+# toggle: switch to the other variant, with the theme remembered for it.
 toggle() {
     local v=light
     [[ "$THEME_VARIANT" == light ]] && v=dark
@@ -270,17 +274,17 @@ toggle() {
 
 case "${1:-status}" in
     status)
-        printf '{"text":"%s","tooltip":"Thème %s : %s\\nClic gauche : thème %s suivant\\nClic droit : choisir le thème %s (aperçu en direct)"}\n' \
-            "$ICON" "$label" "$(name_of "$THEME_SCHEME")" "$label" "$label"
+        printf '{"text":"%s","tooltip":"%s%s %s\\n%s"}\n' \
+            "$ICON" "$title" "$(t " :" ":")" "$(name_of "$THEME_SCHEME")" "$(t "Clic gauche : thème $label suivant\\nClic droit : choisir le thème $label (aperçu en direct)" "Left click: next $label theme\\nRight click: choose the $label theme (live preview)")"
         ;;
     variant-status)
         if [[ "$THEME_VARIANT" == light ]]; then
-            icon="$ICON_LIGHT"; other="sombre"; other_name="$(name_of "$DARK_SCHEME")"
+            icon="$ICON_LIGHT"; other="$(t 'thème sombre' 'dark theme')"; other_name="$(name_of "$DARK_SCHEME")"
         else
-            icon="$ICON_DARK"; other="clair"; other_name="$(name_of "$LIGHT_SCHEME")"
+            icon="$ICON_DARK"; other="$(t 'thème clair' 'light theme')"; other_name="$(name_of "$LIGHT_SCHEME")"
         fi
-        printf '{"text":"%s","class":"%s","tooltip":"Thème %s : %s\\nClic ou Maj+Alt+T : passer au %s (%s)"}\n' \
-            "$icon" "$THEME_VARIANT" "$label" "$(name_of "$THEME_SCHEME")" "$other" "$other_name"
+        printf '{"text":"%s","class":"%s","tooltip":"%s%s %s\\n%s %s (%s)"}\n' \
+            "$icon" "$THEME_VARIANT" "$title" "$(t " :" ":")" "$(name_of "$THEME_SCHEME")" "$(t 'Clic ou Ctrl+Win+N : passer au' 'Click or Ctrl+Win+N: switch to the')" "$other" "$other_name"
         ;;
     cycle)   cycle ;;
     toggle)  toggle ;;
@@ -290,6 +294,6 @@ case "${1:-status}" in
     wallpaper) setsid -f "$0" wallpaper-detached >/dev/null 2>&1 < /dev/null ;;
     wallpaper-detached) wallpaper ;;
     wallpaper-preview) wall_preview "$2" ;;
-    *)       # usage direct : theme.sh <scheme>
+    *)       # direct use: theme.sh <scheme>
         [[ -f "$schemes_dir/$1/$1.yaml" ]] && apply "$1" ;;
 esac

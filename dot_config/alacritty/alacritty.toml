@@ -1,5 +1,5 @@
-# Alacritty — même terminal sous i3 (X11) et sway (Wayland).
-# La mise à l'échelle est automatique : Xft.dpi côté i3, scale de sortie côté sway.
+# Alacritty: same terminal under i3 (X11) and sway (Wayland).
+# Scaling is automatic: Xft.dpi on i3, output scale on sway.
 
 [general]
 import = ["~/.config/alacritty/theme-runtime.toml"]
@@ -15,14 +15,14 @@ dynamic_title = true
 [scrolling]
 history = 20000
 
-# ATTENTION : Alacritty n'a pas de liste de repli. Si la famille est absente,
-# fontconfig substitue son défaut (Noto Sans, PROPORTIONNELLE) et le terminal
-# devient illisible, les colonnes ne s'alignant plus.
-# Toujours vérifier après un changement :  fc-match "JetBrainsMono Nerd Font Mono"
+# WARNING: Alacritty has no fallback list. If the family is missing,
+# fontconfig substitutes its default (Noto Sans, PROPORTIONAL) and the
+# terminal becomes unreadable, columns no longer line up.
+# Always check after a change:  fc-match "JetBrainsMono Nerd Font Mono"
 #
-# Variante « Mono » (et pas la simple « JetBrainsMono Nerd Font ») : elle est la
-# seule à ramener les icônes à une cellule. Sans elle, un glyphe large décale
-# tout le reste de la ligne dans le terminal.
+# The "Mono" variant (not plain "JetBrainsMono Nerd Font") is the only one
+# that shrinks icons to one cell. Without it, a wide glyph shifts the rest
+# of the line in the terminal.
 [font]
 size = 12
 normal = { family = "JetBrainsMono Nerd Font Mono", style = "Regular" }
@@ -32,9 +32,9 @@ italic = { family = "JetBrainsMono Nerd Font Mono", style = "Italic" }
 [cursor]
 style = { shape = "Block", blinking = "On" }
 
-# Liens cliquables (clic). Définir [hints] remplace la liste par défaut :
-# cette règle la recopie et ajoute claude-resume:// (liens du
-# bilan, ouverts par ~/.local/bin/claude-resume via xdg-open).
+# Clickable links. Setting [hints] replaces the default list: this rule
+# copies it and adds claude-resume:// (links from the daily summary,
+# opened by ~/.local/bin/claude-resume via xdg-open).
 [[hints.enabled]]
 regex = "(ipfs:|ipns:|magnet:|mailto:|gemini://|gopher://|https://|http://|news:|file:|git://|ssh:|ftp://|claude-resume://)[^\u0000-\u001F\u007F-\u009F<>\"\\s{-}\\^⟨⟩`\\\\]+"
 hyperlinks = true

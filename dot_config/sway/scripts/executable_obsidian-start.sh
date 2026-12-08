@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Lance Obsidian (flatpak). Avant un démarrage à froid, retire les fenêtres à
-# part (popouts) de l'état sauvegardé du vault : TaskNotes gèle Obsidian
-# quand il restaure son calendrier dans une fenêtre à part (cf.
-# ~/.config/sway/scripts/calendar.sh, qui les ouvre une fois Obsidian lancé).
-# Utilisé par le lanceur (~/.local/share/applications/md.obsidian.Obsidian.desktop)
-# et donc aussi par les liens obsidian://.
+# Starts Obsidian (flatpak). Before a cold start, removes the separate
+# windows (popouts) from the saved vault state: TaskNotes freezes Obsidian
+# when it restores its calendar in a separate window (see
+# ~/.config/sway/scripts/calendar.sh, which opens them once Obsidian runs).
+# Used by the launcher (~/.local/share/applications/md.obsidian.Obsidian.desktop)
+# and so also by obsidian:// links.
 set -uo pipefail
 
 WS_JSON="$HOME/notes/.obsidian/workspace.json"

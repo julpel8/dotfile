@@ -1,68 +1,67 @@
 export ZSH="$HOME/.oh-my-zsh"
 ZSH_THEME="robbyrussell"
-# zsh-autosuggestions et zsh-syntax-highlighting ne viennent PAS du
-# gestionnaire de paquets : ils sont posés dans ~/.oh-my-zsh/custom/plugins par
-# .chezmoiexternal.toml, ce qui donne le même chemin sur Fedora et sur Debian —
-# les deux distributions les installent ailleurs et sous d'autres noms.
+# zsh-autosuggestions and zsh-syntax-highlighting do NOT come from the
+# package manager: .chezmoiexternal.toml puts them in
+# ~/.oh-my-zsh/custom/plugins, which gives the same path on Fedora and
+# Debian. The two distributions install them elsewhere and under other names.
 #
-# L'ordre compte : la coloration syntaxique DOIT être chargée en dernier, elle
-# se pose sur les widgets ZLE définis avant elle et rate ceux qui viendraient
-# après.
+# Order matters: syntax highlighting MUST be loaded last, it hooks onto the
+# ZLE widgets defined before it and misses those that would come after.
 plugins=(git fzf zsh-autosuggestions zsh-syntax-highlighting)
 
 source $ZSH/oh-my-zsh.sh
 
-# --- PATH ------------------------------------------------------------------
+# --- PATH --------------------------------------------------------------------
 export PATH="$HOME/.local/bin:$PATH"
 
-# rust — `cargo install` dépose les binaires dans ~/.cargo/bin (flavours, …).
-# Le rustup de la distro n'écrit pas de ~/.cargo/env, d'où l'ajout explicite.
+# rust: `cargo install` puts binaries in ~/.cargo/bin (flavours, …).
+# The distro rustup writes no ~/.cargo/env, hence the explicit addition.
 [ -d "$HOME/.cargo/bin" ] && export PATH="$HOME/.cargo/bin:$PATH"
 
-# android — SDK posé par Android Studio ; Gradle le trouve par ANDROID_HOME.
+# android: SDK set up by Android Studio; Gradle finds it through ANDROID_HOME.
 if [ -d "$HOME/Android/Sdk" ]; then
     export ANDROID_HOME="$HOME/Android/Sdk"
     export PATH="$PATH:$ANDROID_HOME/platform-tools"
 fi
 
-# node (nvm) — présent seulement si la couche build ou server est installée
+# node (nvm): only there if the build or server layer is installed
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
 
 {{ if eq .chezmoi.osRelease.id "ubuntu" "debian" "raspbian" -}}
-# Sur Debian/Ubuntu le paquet `bat` installe le binaire sous le nom `batcat`,
-# et fd-find celui de `fd` sous le nom `fdfind` — deux collisions de noms avec
-# d'anciens paquets, que les deux distributions résolvent ainsi.
+# On Debian/Ubuntu the `bat` package installs the binary as `batcat`, and
+# fd-find installs `fd` as `fdfind`: two name clashes with old packages,
+# which both distributions solve this way.
 command -v batcat >/dev/null && alias bat='batcat'
 command -v fdfind >/dev/null && alias fd='fdfind'
 {{ end -}}
 
-# --- Outils de recherche et de navigation ------------------------------------
-# Chaque bloc est conditionné à la présence du binaire : le même .zshrc part sur
-# le rpi5 comme sur un poste de travail, et une couche non installée ne doit pas
-# afficher d'erreur au démarrage du shell.
+# --- Search and navigation tools ----------------------------------------------
+# Each block depends on the binary being there: the same .zshrc goes to the
+# Raspberry Pi as to a workstation, and a layer not installed must not print
+# an error when the shell starts.
 #
-# Rien n'écrase ici de commande POSIX. `ls` reste `ls`, `cd` reste `cd` : les
-# remplacer casserait les scripts qui les appellent en supposant leur sortie.
-# Les outils viennent en alias supplémentaires, sauf zoxide qui s'installe sur
-# `z`, un nom que rien n'occupe.
+# Nothing here overrides a POSIX command. `ls` stays `ls`, `cd` stays `cd`:
+# replacing them would break scripts that call them and expect their output.
+# The tools come as extra aliases, except zoxide which takes `z`, a name
+# nothing uses.
 
-# eza : ls avec couleurs, icônes et arborescence.
+# eza: ls with colours, icons and tree view.
 if command -v eza >/dev/null; then
     alias ll='eza -l --group-directories-first --git'
     alias la='eza -la --group-directories-first --git'
     alias lt='eza --tree --level=2 --group-directories-first'
 fi
 
-# zoxide : `z <fragment>` saute dans un répertoire déjà visité. Il apprend des
-# `cd` faits normalement, donc il n'y a rien à alimenter à la main.
+# zoxide: `z <fragment>` jumps into a directory already visited. It learns
+# from normal `cd`, so there is nothing to feed by hand.
 command -v zoxide >/dev/null && eval "$(zoxide init zsh)"
 
-# fzf : Ctrl+R sur l'historique, Ctrl+T sur les fichiers, Alt+C pour changer de
-# répertoire. Le plugin oh-my-zsh chargé plus haut pose déjà ces raccourcis ; ce
-# bloc ne fait que lui substituer fd au `find` par défaut — plus rapide, et il
-# respecte les .gitignore, ce qui évite de proposer le contenu de node_modules.
+# fzf: Ctrl+R on history, Ctrl+T on files, Alt+C to change directory. The
+# oh-my-zsh plugin loaded above already sets these shortcuts; this block only
+# swaps the default `find` for fd: faster, and it respects .gitignore, which
+# avoids offering the content of node_modules.
 if command -v fzf >/dev/null; then
     if command -v fdfind >/dev/null; then
         export FZF_DEFAULT_COMMAND='fdfind --type f --hidden --exclude .git'
@@ -74,29 +73,29 @@ if command -v fzf >/dev/null; then
 fi
 
 
-# --- Prompt git ---------------------------------------------------------------
-# robbyrussell n'affiche que la branche et une croix quand le dépôt est sale.
-# Manquent les deux chiffres qui décident d'un `git push` ou d'un `git pull`, et
-# le détail de ce qui est sale. La fonction ci-dessous remplace git_prompt_info
-# et sort tout d'un seul `git status --porcelain=v2 --branch` : la branche,
-# l'écart avec le remote et le décompte des fichiers touchés. Un seul appel à
-# git par affichage du prompt, là où le thème d'origine en fait deux.
+# --- Git prompt ----------------------------------------------------------------
+# robbyrussell only shows the branch and a cross when the repo is dirty.
+# Missing are the two numbers that decide a `git push` or a `git pull`, and
+# the detail of what is dirty. The function below replaces git_prompt_info
+# and gets everything from one `git status --porcelain=v2 --branch`: the
+# branch, the gap with the remote and the count of touched files. One git
+# call per prompt, where the stock theme makes two.
 #
 #   git:(main 2 1 1 3 2 4)
-#       nuage qui monte    commits à pousser
-#       nuage qui descend  commits à récupérer
-#       triangle           fichiers en conflit
-#       coche              fichiers indexés, prêts à commiter
-#       crayon             fichiers modifiés, pas encore indexés
-#       interrogation      fichiers non suivis
+#       cloud going up     commits to push
+#       cloud going down   commits to pull
+#       triangle           conflicted files
+#       check mark         staged files, ready to commit
+#       pencil             modified files, not staged yet
+#       question mark      untracked files
 #
-# Les icônes viennent de la Nerd Font ; alacritty est réglé dessus
-# (JetBrainsMono Nerd Font Mono). Dans un terminal sans cette police elles
-# sortent en carrés vides — le chiffre à côté reste lisible.
+# Icons come from the Nerd Font; alacritty uses it (JetBrainsMono Nerd Font
+# Mono). In a terminal without that font they show as empty boxes; the
+# number next to them stays readable.
 #
-# Un compteur à zéro ne s'affiche pas : dépôt propre et à jour = `git:(main)`.
-# Le format v2 de `git status` est celui qui donne l'écart avec le remote sans
-# appel supplémentaire, sur la ligne `# branch.ab +2 -1`.
+# A counter at zero is not shown: clean, up-to-date repo = `git:(main)`.
+# The v2 format of `git status` is the one that gives the gap with the
+# remote without an extra call, on the `# branch.ab +2 -1` line.
 _git_prompt_full() {
     local -a lines
     local l x y branch ab ahead=0 behind=0 staged=0 dirty=0 untracked=0 conflict=0
@@ -111,9 +110,9 @@ _git_prompt_full() {
                 ahead=${${ab%% *}#+}
                 behind=${${ab##* }#-}
                 ;;
-            # Lignes « 1 » (fichier modifié) et « 2 » (fichier renommé) : les
-            # deux caractères qui suivent disent l'état côté index puis côté
-            # copie de travail, un point valant « rien à signaler ».
+            # "1" lines (modified file) and "2" lines (renamed file): the two
+            # characters that follow give the state in the index, then in the
+            # working copy, a dot meaning "nothing to report".
             ('1 '*|'2 '*)
                 x=${l[3]}; y=${l[4]}
                 [[ $x != '.' ]] && (( staged++ ))
@@ -135,27 +134,28 @@ _git_prompt_full() {
     print -r -- "$out"
 }
 
-# Le thème pose son PROMPT au moment du `source oh-my-zsh.sh` plus haut ; on le
-# réécrit ici, à l'identique sauf l'appel à la fonction. %m est le nom du
-# host, %c le dossier courant.
+# The theme sets its PROMPT at the `source oh-my-zsh.sh` above; we rewrite
+# it here, identical except for the function call. %m is the host name, %c
+# the current folder.
 PROMPT="%(?:%{$fg_bold[green]%}%1{➜%} :%{$fg_bold[red]%}%1{➜%} ) %{$fg_bold[cyan]%}%m%{$fg[cyan]%}:%c%{$reset_color%}"
 PROMPT+=' $(_git_prompt_full)'
 
-# L'heure va à droite de la ligne, dans RPROMPT : elle ne décale pas ce qu'on
-# tape, et zsh l'efface tout seul quand la ligne devient trop longue. %* est
-# l'heure au format HH:MM:SS, réévaluée à chaque affichage du prompt — c'est
-# donc l'heure à laquelle la commande précédente a rendu la main.
+# The time goes to the right of the line, in RPROMPT: it does not shift what
+# you type, and zsh erases it when the line gets too long. %* is the time as
+# HH:MM:SS, evaluated at each prompt display, so it is the time the previous
+# command returned.
 RPROMPT='%{$fg[white]%}%*%{$reset_color%}'
 
-# L'installeur de bun colle un bloc à la fin de .zshrc ; il est repris ici pour
-# que chezmoi le gère au lieu de l'écraser au prochain apply.
+# The bun installer pastes a block at the end of .zshrc; it is kept here so
+# chezmoi manages it instead of overwriting it at the next apply.
 [ -s "$HOME/.bun/_bun" ] && source "$HOME/.bun/_bun"
 export BUN_INSTALL="$HOME/.bun"
 export PATH="$BUN_INSTALL/bin:$PATH"
 
-# Titre fixe pour la fenêtre Alacritty courante.
-# « titre Build Yocto » pose et bloque le titre ; « titre » seul rend le titre dynamique.
-titre() {
+# Fixed title for the current Alacritty window.
+# `title Build Yocto` sets and locks the title; `title` alone makes it dynamic
+# again. `titre` is the same command.
+title() {
   if [ $# -eq 0 ]; then
     alacritty msg config -r
     return
@@ -163,6 +163,7 @@ titre() {
   printf '\e]0;%s\a' "$*"
   alacritty msg config window.dynamic_title=false "window.title=\"$*\""
 }
+alias titre=title
 
 # fnm
 FNM_PATH="$HOME/.local/share/fnm"
@@ -171,8 +172,8 @@ if [ -d "$FNM_PATH" ]; then
   eval "$(fnm env --shell zsh)"
 fi
 
-# Clé LiteLLM pour claudish-to-english (fichier chiffré dans chezmoi)
+# LiteLLM key for claudish-to-english (encrypted file in chezmoi)
 [ -f "$HOME/.config/claudish/env" ] && . "$HOME/.config/claudish/env"
 
-# Réglages propres à cette machine, gardés hors du dépôt public.
+# Machine-specific settings, kept out of the public repo.
 [ -r "$HOME/.config/zsh/private.zsh" ] && . "$HOME/.config/zsh/private.zsh"

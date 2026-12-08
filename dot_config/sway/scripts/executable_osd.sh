@@ -1,29 +1,29 @@
 #!/usr/bin/env bash
-# Volume, micro et luminosité — avec retour visuel à l'écran quand SwayOSD est
-# là, en silence sinon.
+# Volume, mic and brightness, with on-screen feedback when SwayOSD is there,
+# silent otherwise.
 #
-# Même parti pris que screenshot.sh vis-à-vis de grimshot : la config sway
-# appelle UNE commande, et c'est ce script qui absorbe la différence entre
-# machines. SwayOSD n'est pas empaqueté partout de la même façon (Debian et
-# Ubuntu l'ont, Fedora passe par un COPR), et son démon peut très bien ne pas
-# tourner sur une session mise à jour sans redémarrage. Le repli refait
-# exactement ce que faisaient les bindings d'avant : wpctl et brightnessctl.
+# Same approach as screenshot.sh with grimshot: the sway config calls ONE
+# command, and this script absorbs the differences between machines.
+# SwayOSD is not packaged the same way everywhere (Debian and Ubuntu have it,
+# Fedora needs a COPR), and its daemon may well not run on a session updated
+# without reboot. The fallback does exactly what the old bindings did:
+# wpctl and brightnessctl.
 #
-# Usage :  osd.sh {volume-up|volume-down|volume-mute|mic-mute|light-up|light-down}
+# Usage:  osd.sh {volume-up|volume-down|volume-mute|mic-mute|light-up|light-down}
 
 set -uo pipefail
 
 STEP=5
-# Plafond du volume, repris de la config sway d'avant (wpctl -l 1.5). Les deux
-# outils ne comptent pas pareil : swayosd-client attend un pourcentage entier,
-# wpctl une fraction de 1.0.
+# Volume ceiling, kept from the old sway config (wpctl -l 1.5). The two tools
+# count differently: swayosd-client wants a whole percentage, wpctl a
+# fraction of 1.0.
 MAX_VOLUME_PCT=150
 MAX_VOLUME_FRAC=1.5
 
 action="${1:-}"
 
-# `swayosd-client` échoue s'il est installé mais que son démon ne tourne pas :
-# on teste donc la présence ET on retombe sur wpctl si l'appel échoue.
+# `swayosd-client` fails if installed but its daemon is not running: so we
+# test presence AND fall back to wpctl if the call fails.
 has_osd() { command -v swayosd-client >/dev/null 2>&1; }
 
 osd() { has_osd && swayosd-client "$@" >/dev/null 2>&1; }
@@ -50,7 +50,7 @@ case "$action" in
             || brightnessctl set "${STEP}%+"
         ;;
     light-down)
-        # SwayOSD s'arrête à 5 % par défaut : 0 laisse éteindre la dalle.
+        # SwayOSD stops at 5 % by default: 0 lets the panel turn off.
         osd --brightness lower --min-brightness 0 \
             || brightnessctl set "${STEP}%-"
         ;;
