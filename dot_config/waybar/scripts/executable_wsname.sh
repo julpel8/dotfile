@@ -43,10 +43,10 @@ show() {
     label=$(label_of "$num" "$name")
     if [[ -n $label ]]; then
         jq -cn --arg t "$label" --arg n "$num" --arg w "$(t Bureau Workspace)" --arg c "$(t 'Clic pour renommer (numéro:nom)' 'Click to rename (number:name)')" \
-            '{text: "", class: "named", tooltip: "\($w) \($n): \($t)\n\($c)"}'
+            '{text: "\uf040", class: "named", tooltip: "\($w) \($n): \($t)\n\($c)"}'
     else
         jq -cn --arg n "$num" --arg w "$(t Bureau Workspace)" --arg u "$(t 'sans nom' 'has no name')" --arg c "$(t 'Clic pour nommer (numéro:nom)' 'Click to name it (number:name)')" \
-            '{text: "", class: "empty", tooltip: "\($w) \($n) \($u)\n\($c)"}'
+            '{text: "\uf040", class: "empty", tooltip: "\($w) \($n) \($u)\n\($c)"}'
     fi
 }
 
