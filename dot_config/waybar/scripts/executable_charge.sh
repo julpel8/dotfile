@@ -6,7 +6,7 @@
 #            scripts du menu
 #
 # L'écriture passe par /usr/local/sbin/charge-limit, autorisé sans mot de passe
-# (cf. desktop/charge-limit/install.sh dans la source chezmoi).
+# (posé par run_onchange_after_18-laptop-power.sh.tmpl).
 
 set -uo pipefail
 
