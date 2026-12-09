@@ -40,7 +40,7 @@
     // Empty centre block: the window title was removed. Sway already puts it
     // in the title bar of each container.
     "modules-center": [],
-    "modules-right":  ["custom/display", "custom/claude", "custom/menu", "custom/variant", "custom/nightmode", "custom/tailscale", "custom/protonvpn", "custom/ssh", "pulseaudio", "network", "custom/publicip", "cpu", "memory", {{ if $laptop }}"battery", {{ end }}"bluetooth", "tray", "custom/clock"],
+    "modules-right":  ["custom/display", "custom/claude", "custom/menu", "custom/variant", "custom/nightmode", "custom/tailscale", "custom/ssh", "pulseaudio", "network", "custom/publicip", "cpu", "memory", {{ if $laptop }}"battery", {{ end }}"bluetooth", "tray", "custom/clock"],
 
     // "…" menu: theme, idle and (laptop) power, kept in a rofi menu instead
     // of one icon each (scripts/menu.sh). The orange eye shows next to it
@@ -124,7 +124,7 @@
         "on-click": "{{ .chezmoi.homeDir }}/.config/waybar/scripts/accordion.sh toggle"
     },
 
-    // The two VPN modules. `signal` lets the script refresh the bar right
+    // Tailscale module. `signal` lets the script refresh the bar right
     // after a switch, without waiting for the next `interval`.
     "custom/tailscale": {
         "exec": "{{ .chezmoi.homeDir }}/.config/waybar/scripts/tailscale.sh status",
@@ -135,17 +135,6 @@
         // Right click: rofi menu to choose the exit node; the web admin
         // console is the last row of the menu.
         "on-click-right": "{{ .chezmoi.homeDir }}/.config/waybar/scripts/tailscale.sh menu"
-    },
-
-    "custom/protonvpn": {
-        "exec": "{{ .chezmoi.homeDir }}/.config/waybar/scripts/protonvpn.sh status",
-        "return-type": "json",
-        "interval": 10,
-        "signal": 9,
-        // Click: WireGuard (one tunnel, kill switch) on/off.
-        "on-click": "{{ .chezmoi.homeDir }}/.config/waybar/scripts/protonvpn.sh toggle",
-        // Right click: Proton VPN app.
-        "on-click-right": "{{ .chezmoi.homeDir }}/.config/waybar/scripts/protonvpn.sh open"
     },
 
     // SSH server: number of incoming connections, with switch.

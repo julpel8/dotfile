@@ -95,7 +95,6 @@ window#waybar {
 #custom-display,
 #custom-accordion,
 #custom-tailscale,
-#custom-protonvpn,
 #custom-ssh,
 #pulseaudio,
 #network,
@@ -111,15 +110,13 @@ window#waybar {
     color: @text;
 }
 
-/* VPN buttons: dark text = protected, grey = off, orange/red = needs action.
+/* Tailscale button: dark text = protected, grey = off, orange/red = needs action.
    They are clickable buttons, so explicit pointer and hover feedback. */
-#custom-tailscale,
-#custom-protonvpn {
+#custom-tailscale {
     color: @dim;
 }
 
-#custom-tailscale.connected,
-#custom-protonvpn.connected {
+#custom-tailscale.connected {
     color: @text;
 }
 
@@ -136,9 +133,7 @@ window#waybar {
     color: @peach;
 }
 
-#custom-tailscale.absent,
-#custom-protonvpn.absent,
-#custom-protonvpn.broken {
+#custom-tailscale.absent {
     color: @red;
 }
 
@@ -157,7 +152,6 @@ window#waybar {
 }
 
 #custom-tailscale:hover,
-#custom-protonvpn:hover,
 #custom-ssh:hover,
 #bluetooth:hover,
 #custom-claude:hover,
